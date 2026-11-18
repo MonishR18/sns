@@ -1,0 +1,59 @@
+{
+  "profiles": [
+    {
+      "id": "platform_neutral",
+      "label": "Platform-Neutral",
+      "description": "General social network with balanced connections",
+      "graph_type": "barabasi_albert",
+      "base_propagation_prob": 0.08,
+      "threshold_range": [0.2, 0.5],
+      "rewiring_prob": null,
+      "community_strength": 0.5,
+      "params": { "m": 3 }
+    },
+    {
+      "id": "follower_centric",
+      "label": "Follower-Centric",
+      "description": "Follower relationships and sharing (Twitter/X-like)",
+      "graph_type": "barabasi_albert",
+      "base_propagation_prob": 0.12,
+      "threshold_range": [0.15, 0.4],
+      "rewiring_prob": null,
+      "community_strength": 0.4,
+      "params": { "m": 4 }
+    },
+    {
+      "id": "recommendation_centric",
+      "label": "Recommendation-Centric",
+      "description": "Interest-based content exposure (YouTube/Instagram-like)",
+      "graph_type": "community",
+      "base_propagation_prob": 0.15,
+      "threshold_range": [0.1, 0.35],
+      "rewiring_prob": null,
+      "community_strength": 0.8,
+      "params": { "communities": 8, "intra_prob": 0.15, "inter_prob": 0.01 }
+    },
+    {
+      "id": "repost_centric",
+      "label": "Repost-Centric",
+      "description": "Direct content-sharing cascades (WhatsApp/Telegram-like)",
+      "graph_type": "watts_strogatz",
+      "base_propagation_prob": 0.20,
+      "threshold_range": [0.1, 0.3],
+      "rewiring_prob": 0.1,
+      "community_strength": 0.7,
+      "params": { "k": 6, "p": 0.1 }
+    },
+    {
+      "id": "community_centric",
+      "label": "Community-Centric",
+      "description": "Within-community and cross-community spread (Reddit/Discord-like)",
+      "graph_type": "community",
+      "base_propagation_prob": 0.10,
+      "threshold_range": [0.25, 0.55],
+      "rewiring_prob": null,
+      "community_strength": 0.9,
+      "params": { "communities": 12, "intra_prob": 0.20, "inter_prob": 0.005 }
+    }
+  ]
+}

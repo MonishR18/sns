@@ -1,0 +1,501 @@
+{
+  "categories": [
+    {
+      "id": "entertainment",
+      "label": "Entertainment",
+      "icon": "🎬",
+      "scenarios": [
+        {
+          "id": "ent_001",
+          "topic": "Anime Series Finale Release",
+          "format": "Short Video Clip",
+          "interest_tags": ["anime", "entertainment", "youth_culture", "streaming"],
+          "appeal_factor": 0.78,
+          "age_affinity": {
+            "18-24": 0.90,
+            "25-34": 0.65,
+            "35-44": 0.30,
+            "45-54": 0.15,
+            "55-64": 0.08,
+            "65+": 0.05
+          },
+          "description": "Season finale of a massively popular anime series drops simultaneously worldwide, sparking huge fan reactions."
+        },
+        {
+          "id": "ent_002",
+          "topic": "Bollywood Blockbuster Trailer Drop",
+          "format": "Official Trailer",
+          "interest_tags": ["bollywood", "movies", "entertainment", "celebrity"],
+          "appeal_factor": 0.85,
+          "age_affinity": {
+            "18-24": 0.82,
+            "25-34": 0.80,
+            "35-44": 0.72,
+            "45-54": 0.60,
+            "55-64": 0.45,
+            "65+": 0.35
+          },
+          "description": "Highly anticipated Bollywood blockbuster releases its official trailer with a star-studded cast."
+        },
+        {
+          "id": "ent_003",
+          "topic": "OTT Web Series Season 2 Announcement",
+          "format": "Announcement Post",
+          "interest_tags": ["web_series", "ott", "streaming", "entertainment"],
+          "appeal_factor": 0.72,
+          "age_affinity": {
+            "18-24": 0.78,
+            "25-34": 0.85,
+            "35-44": 0.60,
+            "45-54": 0.40,
+            "55-64": 0.20,
+            "65+": 0.10
+          },
+          "description": "Popular OTT platform confirms Season 2 of a binge-worthy web series with the original cast returning."
+        },
+        {
+          "id": "ent_004",
+          "topic": "Celebrity Couple Breakup Revelation",
+          "format": "Breaking News Post",
+          "interest_tags": ["celebrity", "gossip", "entertainment", "pop_culture"],
+          "appeal_factor": 0.70,
+          "age_affinity": {
+            "18-24": 0.75,
+            "25-34": 0.70,
+            "35-44": 0.55,
+            "45-54": 0.40,
+            "55-64": 0.30,
+            "65+": 0.20
+          },
+          "description": "A beloved celebrity couple publicly announces their split, sending fans into a frenzy on social media."
+        }
+      ]
+    },
+    {
+      "id": "music_dance",
+      "label": "Music & Dance",
+      "icon": "🎵",
+      "scenarios": [
+        {
+          "id": "mus_001",
+          "topic": "Trending Reel Dance Challenge",
+          "format": "Short Dance Video",
+          "interest_tags": ["dance", "reels", "music", "youth_culture", "trending"],
+          "appeal_factor": 0.88,
+          "age_affinity": {
+            "18-24": 0.95,
+            "25-34": 0.75,
+            "35-44": 0.45,
+            "45-54": 0.25,
+            "55-64": 0.12,
+            "65+": 0.08
+          },
+          "description": "A new hook-step from a chart-topping song goes viral as a dance challenge, flooding social media feeds."
+        },
+        {
+          "id": "mus_002",
+          "topic": "Desi Pop Artist Album Launch",
+          "format": "Music Album Announcement",
+          "interest_tags": ["music", "pop", "desi_music", "album", "streaming"],
+          "appeal_factor": 0.76,
+          "age_affinity": {
+            "18-24": 0.85,
+            "25-34": 0.80,
+            "35-44": 0.60,
+            "45-54": 0.40,
+            "55-64": 0.28,
+            "65+": 0.15
+          },
+          "description": "India's hottest pop sensation drops a surprise album, breaking streaming records within hours."
+        },
+        {
+          "id": "mus_003",
+          "topic": "Music Festival Live Concert Streaming",
+          "format": "Live Stream Event",
+          "interest_tags": ["live_music", "concert", "festival", "entertainment", "streaming"],
+          "appeal_factor": 0.80,
+          "age_affinity": {
+            "18-24": 0.88,
+            "25-34": 0.82,
+            "35-44": 0.55,
+            "45-54": 0.35,
+            "55-64": 0.20,
+            "65+": 0.12
+          },
+          "description": "India's biggest music festival live-streams its headline act, drawing millions of concurrent viewers online."
+        },
+        {
+          "id": "mus_004",
+          "topic": "Classic Bollywood Song Remix Goes Viral",
+          "format": "Audio/Video Remix",
+          "interest_tags": ["remix", "bollywood", "nostalgia", "music", "pop_culture"],
+          "appeal_factor": 0.73,
+          "age_affinity": {
+            "18-24": 0.65,
+            "25-34": 0.72,
+            "35-44": 0.80,
+            "45-54": 0.70,
+            "55-64": 0.55,
+            "65+": 0.40
+          },
+          "description": "A DJ remixes a beloved 90s Bollywood anthem, sparking cross-generational nostalgia and social sharing."
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "label": "Education",
+      "icon": "📚",
+      "scenarios": [
+        {
+          "id": "edu_001",
+          "topic": "Viral Educational Podcast Clip on Career Growth",
+          "format": "Podcast Audio Clip",
+          "interest_tags": ["education", "career", "self_improvement", "podcast", "professional"],
+          "appeal_factor": 0.62,
+          "age_affinity": {
+            "18-24": 0.70,
+            "25-34": 0.80,
+            "35-44": 0.65,
+            "45-54": 0.45,
+            "55-64": 0.30,
+            "65+": 0.15
+          },
+          "description": "A 60-second clip from a career-growth podcast goes viral, offering counterintuitive job advice for young professionals."
+        },
+        {
+          "id": "edu_002",
+          "topic": "Space Science Explainer — Black Hole Discovery",
+          "format": "Infographic + Short Video",
+          "interest_tags": ["science", "space", "education", "curiosity", "technology"],
+          "appeal_factor": 0.68,
+          "age_affinity": {
+            "18-24": 0.78,
+            "25-34": 0.72,
+            "35-44": 0.60,
+            "45-54": 0.45,
+            "55-64": 0.35,
+            "65+": 0.22
+          },
+          "description": "Scientists announce a new black hole discovery and an educational explainer video goes massively viral."
+        },
+        {
+          "id": "edu_003",
+          "topic": "UPSC Topper Study Technique Revelation",
+          "format": "Long-form Post / Thread",
+          "interest_tags": ["education", "upsc", "study_tips", "competitive_exams", "self_improvement"],
+          "appeal_factor": 0.74,
+          "age_affinity": {
+            "18-24": 0.90,
+            "25-34": 0.75,
+            "35-44": 0.40,
+            "45-54": 0.25,
+            "55-64": 0.15,
+            "65+": 0.08
+          },
+          "description": "UPSC Civil Services topper shares their unique study method in a detailed thread, inspiring lakhs of aspirants."
+        },
+        {
+          "id": "edu_004",
+          "topic": "Free Online Course on AI/ML Goes Viral",
+          "format": "Course Announcement",
+          "interest_tags": ["education", "ai", "machine_learning", "technology", "career"],
+          "appeal_factor": 0.71,
+          "age_affinity": {
+            "18-24": 0.85,
+            "25-34": 0.80,
+            "35-44": 0.60,
+            "45-54": 0.35,
+            "55-64": 0.20,
+            "65+": 0.10
+          },
+          "description": "A top global university announces a free AI/ML certification course, triggering massive sign-ups in India."
+        }
+      ]
+    },
+    {
+      "id": "news_information",
+      "label": "News & Information",
+      "icon": "📰",
+      "scenarios": [
+        {
+          "id": "news_001",
+          "topic": "Breakthrough Indian Tech Startup IPO Announcement",
+          "format": "Breaking News Article",
+          "interest_tags": ["technology", "startups", "business", "finance", "news"],
+          "appeal_factor": 0.65,
+          "age_affinity": {
+            "18-24": 0.60,
+            "25-34": 0.78,
+            "35-44": 0.72,
+            "45-54": 0.65,
+            "55-64": 0.55,
+            "65+": 0.40
+          },
+          "description": "India's most valuable startup announces a record-breaking IPO, dominating financial and tech news cycles."
+        },
+        {
+          "id": "news_002",
+          "topic": "Current Affairs Breaking Story — Political Development",
+          "format": "Breaking News Alert",
+          "interest_tags": ["politics", "current_affairs", "news", "governance"],
+          "appeal_factor": 0.72,
+          "age_affinity": {
+            "18-24": 0.55,
+            "25-34": 0.65,
+            "35-44": 0.75,
+            "45-54": 0.80,
+            "55-64": 0.78,
+            "65+": 0.70
+          },
+          "description": "A major political development triggers widespread debate, commentary, and sharing across all social platforms."
+        },
+        {
+          "id": "news_003",
+          "topic": "Viral Fact-Check on Health Misinformation",
+          "format": "Fact-Check Article",
+          "interest_tags": ["health", "misinformation", "fact_check", "news", "science"],
+          "appeal_factor": 0.60,
+          "age_affinity": {
+            "18-24": 0.58,
+            "25-34": 0.65,
+            "35-44": 0.70,
+            "45-54": 0.72,
+            "55-64": 0.68,
+            "65+": 0.60
+          },
+          "description": "A widely-shared health claim is debunked by doctors in a viral fact-check thread, reshaping the narrative."
+        },
+        {
+          "id": "news_004",
+          "topic": "Economic Policy Announcement Affecting Common Citizens",
+          "format": "News Analysis Video",
+          "interest_tags": ["economy", "policy", "finance", "news", "current_affairs"],
+          "appeal_factor": 0.63,
+          "age_affinity": {
+            "18-24": 0.45,
+            "25-34": 0.65,
+            "35-44": 0.72,
+            "45-54": 0.75,
+            "55-64": 0.70,
+            "65+": 0.60
+          },
+          "description": "Government announces a major economic policy change, triggering a wave of analysis videos and expert debates."
+        }
+      ]
+    },
+    {
+      "id": "sports_gaming",
+      "label": "Sports & Gaming",
+      "icon": "🏏",
+      "scenarios": [
+        {
+          "id": "spo_001",
+          "topic": "India Wins Last-Ball Cricket Thriller",
+          "format": "Match Highlights Video",
+          "interest_tags": ["cricket", "sports", "india", "icc", "sports_highlights"],
+          "appeal_factor": 0.95,
+          "age_affinity": {
+            "18-24": 0.90,
+            "25-34": 0.92,
+            "35-44": 0.88,
+            "45-54": 0.85,
+            "55-64": 0.80,
+            "65+": 0.70
+          },
+          "description": "India wins a World Cup final off the last ball with a stunning six, setting off a national celebration online."
+        },
+        {
+          "id": "spo_002",
+          "topic": "Indian Esports Team Wins World Championship",
+          "format": "Live Stream + Highlight Clip",
+          "interest_tags": ["gaming", "esports", "youth_culture", "competitive_gaming", "sports"],
+          "appeal_factor": 0.78,
+          "age_affinity": {
+            "18-24": 0.92,
+            "25-34": 0.75,
+            "35-44": 0.35,
+            "45-54": 0.15,
+            "55-64": 0.08,
+            "65+": 0.04
+          },
+          "description": "An Indian esports squad claims a global gaming championship, sparking pride and viral celebration clips."
+        },
+        {
+          "id": "spo_003",
+          "topic": "Fantasy Sports Platform Mega-Contest Tips",
+          "format": "Prediction & Tips Thread",
+          "interest_tags": ["fantasy_sports", "cricket", "gaming", "sports", "strategy"],
+          "appeal_factor": 0.67,
+          "age_affinity": {
+            "18-24": 0.80,
+            "25-34": 0.78,
+            "35-44": 0.55,
+            "45-54": 0.30,
+            "55-64": 0.15,
+            "65+": 0.08
+          },
+          "description": "A fantasy cricket expert's team prediction for a high-stakes IPL match goes viral, shared across WhatsApp groups."
+        },
+        {
+          "id": "spo_004",
+          "topic": "New Mobile Gaming Blockbuster Update Launch",
+          "format": "Game Announcement Trailer",
+          "interest_tags": ["mobile_gaming", "gaming", "youth_culture", "technology", "entertainment"],
+          "appeal_factor": 0.80,
+          "age_affinity": {
+            "18-24": 0.90,
+            "25-34": 0.72,
+            "35-44": 0.40,
+            "45-54": 0.20,
+            "55-64": 0.10,
+            "65+": 0.05
+          },
+          "description": "India's most-played mobile game drops a massive content update with new characters and a battle royale mode."
+        }
+      ]
+    },
+    {
+      "id": "technology",
+      "label": "Technology",
+      "icon": "💻",
+      "scenarios": [
+        {
+          "id": "tech_001",
+          "topic": "AI Chatbot Does Something Surprisingly Human",
+          "format": "Demonstration Video",
+          "interest_tags": ["ai", "technology", "innovation", "future_tech", "chatbot"],
+          "appeal_factor": 0.82,
+          "age_affinity": {
+            "18-24": 0.88,
+            "25-34": 0.85,
+            "35-44": 0.72,
+            "45-54": 0.55,
+            "55-64": 0.38,
+            "65+": 0.22
+          },
+          "description": "A new AI tool demonstrates a stunningly human-like capability, sparking wonder and debate across the internet."
+        },
+        {
+          "id": "tech_002",
+          "topic": "Budget Flagship Smartphone India Launch",
+          "format": "Launch Event Livestream",
+          "interest_tags": ["smartphone", "gadgets", "technology", "consumer_tech", "review"],
+          "appeal_factor": 0.79,
+          "age_affinity": {
+            "18-24": 0.85,
+            "25-34": 0.82,
+            "35-44": 0.70,
+            "45-54": 0.55,
+            "55-64": 0.38,
+            "65+": 0.20
+          },
+          "description": "A beloved brand launches a feature-packed flagship smartphone at an unexpectedly affordable price for the Indian market."
+        },
+        {
+          "id": "tech_003",
+          "topic": "Made-in-India Super App Goes Live",
+          "format": "App Launch Announcement",
+          "interest_tags": ["app", "startup", "india", "technology", "digital_india"],
+          "appeal_factor": 0.70,
+          "age_affinity": {
+            "18-24": 0.78,
+            "25-34": 0.80,
+            "35-44": 0.65,
+            "45-54": 0.50,
+            "55-64": 0.35,
+            "65+": 0.20
+          },
+          "description": "An Indian startup launches a 'super app' combining payments, shopping, and social features, challenging global giants."
+        },
+        {
+          "id": "tech_004",
+          "topic": "Viral Deepfake Awareness Campaign",
+          "format": "Educational + Shocking Clip",
+          "interest_tags": ["ai", "deepfake", "digital_literacy", "technology", "awareness"],
+          "appeal_factor": 0.73,
+          "age_affinity": {
+            "18-24": 0.80,
+            "25-34": 0.78,
+            "35-44": 0.65,
+            "45-54": 0.55,
+            "55-64": 0.45,
+            "65+": 0.30
+          },
+          "description": "A cybersecurity firm releases a jaw-dropping deepfake video demo, educating millions about AI-generated misinformation."
+        }
+      ]
+    },
+    {
+      "id": "lifestyle",
+      "label": "Lifestyle",
+      "icon": "🌿",
+      "scenarios": [
+        {
+          "id": "life_001",
+          "topic": "Viral 7-Minute Home Workout Routine",
+          "format": "Short Workout Video",
+          "interest_tags": ["fitness", "health", "workout", "lifestyle", "wellness"],
+          "appeal_factor": 0.75,
+          "age_affinity": {
+            "18-24": 0.82,
+            "25-34": 0.85,
+            "35-44": 0.72,
+            "45-54": 0.58,
+            "55-64": 0.42,
+            "65+": 0.28
+          },
+          "description": "A fitness influencer's 7-minute no-equipment home workout goes viral, promising results with minimal effort."
+        },
+        {
+          "id": "life_002",
+          "topic": "Street Food Recipe Trend — Viral Desi Dish",
+          "format": "Recipe Reel",
+          "interest_tags": ["food", "cooking", "street_food", "lifestyle", "recipe"],
+          "appeal_factor": 0.83,
+          "age_affinity": {
+            "18-24": 0.78,
+            "25-34": 0.80,
+            "35-44": 0.82,
+            "45-54": 0.75,
+            "55-64": 0.65,
+            "65+": 0.55
+          },
+          "description": "A home cook's creative twist on a classic Indian street food dish explodes on reels, inspiring millions to recreate it."
+        },
+        {
+          "id": "life_003",
+          "topic": "Hidden Budget Travel Destination in India",
+          "format": "Travel Vlog",
+          "interest_tags": ["travel", "india_tourism", "lifestyle", "adventure", "budget_travel"],
+          "appeal_factor": 0.77,
+          "age_affinity": {
+            "18-24": 0.85,
+            "25-34": 0.80,
+            "35-44": 0.68,
+            "45-54": 0.55,
+            "55-64": 0.45,
+            "65+": 0.30
+          },
+          "description": "A travel vlogger reveals a stunning, underrated Indian destination that is completely affordable, triggering wanderlust."
+        },
+        {
+          "id": "life_004",
+          "topic": "Minimalist Sustainable Living Challenge",
+          "format": "Challenge + Tutorial Video",
+          "interest_tags": ["sustainability", "minimalism", "lifestyle", "environment", "wellness"],
+          "appeal_factor": 0.60,
+          "age_affinity": {
+            "18-24": 0.70,
+            "25-34": 0.72,
+            "35-44": 0.60,
+            "45-54": 0.45,
+            "55-64": 0.35,
+            "65+": 0.25
+          },
+          "description": "A sustainability influencer launches a 30-day zero-waste living challenge, gaining a cult following online."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "weights": {
+    "reach": 0.45,
+    "velocity": 0.20,
+    "community_coverage": 0.20,
+    "cascade_depth": 0.15
+  },
+  "classification_thresholds": [
+    {"min": 75.0, "label": "Very High"},
+    {"min": 50.0, "label": "High"},
+    {"min": 25.0, "label": "Medium"},
+    {"min": 0.0,  "label": "Low"}
+  ],
+  "community_reach_threshold": 0.05,
+  "max_rounds": 20,
+  "note": "These weights and thresholds are project-defined for academic demonstration. They are not industry-standard metrics and do not represent real-world virality guarantees.",
+  "version": "1.0"
+}

@@ -18,6 +18,9 @@ Phase fixes applied: D2, D3, D4, D8, D9, D13
 
 from __future__ import annotations
 
+import csv
+import hashlib
+import io
 import json
 import os
 import random as _random
@@ -26,6 +29,7 @@ from typing import Any, Optional
 import networkx as nx
 import numpy as np
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from engines.demographic_engine import DemographicEngine
@@ -34,8 +38,13 @@ from engines.network_analysis import NetworkAnalyzer
 from engines.network_generator import NetworkGenerator
 from engines.node2vec_module import Node2VecModule
 from engines.virality_scorer import ViralityScorer
+from engines.extensions import run_all_extensions
+from routers.network import get_cached_network, _NETWORK_CACHE
 
 router = APIRouter(tags=["Simulations"])
+
+_RUNS_CACHE: dict[str, dict] = {}
+_MAX_RUNS_CACHE = 50
 
 _DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data")
 _CATALOG_PATH = os.path.join(_DATA_DIR, "content_catalog.json")
@@ -382,6 +391,7 @@ class SimulationRunRequest(BaseModel):
     n_runs: int = Field(5, ge=1, le=20, description="Number of simulation trials")
     seed: int = Field(42, description="Master random seed")
     include_node2vec: bool = Field(True, description="Whether to compute Node2Vec embeddings")
+    include_extensions: bool = Field(True, description="Whether to compute advanced SNA syllabus extensions")
     graph_model_override: Optional[str] = Field(
         None,
         description="Graph model override: 'barabasi_albert' | 'watts_strogatz' | 'erdos_renyi' | 'community'",
@@ -391,6 +401,18 @@ class SimulationRunRequest(BaseModel):
         description="Override auto-calibrated base propagation probability",
     )
     max_rounds: int = Field(20, ge=5, le=50, description="Maximum diffusion rounds")
+    network_id: Optional[str] = Field(
+        None,
+        description="Optional network_id from prior /network/generate call to reuse network structure",
+    )
+    threshold_range: Optional[tuple[float, float]] = Field(
+        None,
+        description="Optional threshold range override for LT model (e.g. [0.2, 0.6])",
+    )
+    scoring_config: Optional[dict] = Field(
+        None,
+        description="Optional scoring weights and thresholds override",
+    )
 
 
 # ------------------------------------------------------------------
@@ -413,36 +435,71 @@ def run_simulation(request: SimulationRunRequest) -> dict:  # noqa: C901
     content = _find_content(catalog, request.content_id)
     profile = _find_profile(profiles_data, request.profile_id)
 
-    # -- 2. Demographic distribution ------------------------------------------
+    # Check for cached network from /network/generate or identical params
+    cached_net = None
+    if request.network_id:
+        cached_net = get_cached_network(request.network_id)
+    if not cached_net:
+        cache_key = f"{profile['id']}_{request.graph_model_override}_{request.n_nodes}_{request.demographic_mode}_{request.seed}"
+        cached_net = get_cached_network(cache_key)
+
     demo_engine = DemographicEngine()
-    demographic_data = demo_engine.generate_distribution(
-        mode=request.demographic_mode,
-        n_nodes=request.n_nodes,
-        seed=request.seed,
-    )
 
-    # -- 3. Network generation -------------------------------------------------
-    generator = NetworkGenerator()
-    G = generator.generate(
-        profile=profile,
-        n_nodes=request.n_nodes,
-        seed=request.seed,
-        demographic_data=demographic_data,
-        graph_model_override=request.graph_model_override,
-    )
-    graph_data = generator.get_graph_data(G)
-    node_data = _build_node_data(G)
+    if cached_net:
+        G = cached_net["G"]
+        demographic_data = cached_net["demographic_data"]
+        graph_data = cached_net["graph_data"]
+        node_data = cached_net["node_data"]
+        network_metrics = dict(cached_net["metrics"])
+        pagerank = cached_net["pagerank"]
+        communities = network_metrics.get("communities", [])
+        top_influencers = cached_net["top_influencers"]
+        top_influencer_ids = {inf["node_id"] for inf in top_influencers}
+    else:
+        # -- 2. Demographic distribution ------------------------------------------
+        demo_engine = DemographicEngine()
+        demographic_data = demo_engine.generate_distribution(
+            mode=request.demographic_mode,
+            n_nodes=request.n_nodes,
+            seed=request.seed,
+        )
 
-    # -- 4. Network analysis (PageRank computed ONCE here) ---------------------
-    analyzer = NetworkAnalyzer()
-    network_metrics = analyzer.compute_metrics(G, seed=request.seed)
+        # -- 3. Network generation -------------------------------------------------
+        generator = NetworkGenerator()
+        G = generator.generate(
+            profile=profile,
+            n_nodes=request.n_nodes,
+            seed=request.seed,
+            demographic_data=demographic_data,
+            graph_model_override=request.graph_model_override,
+        )
+        graph_data = generator.get_graph_data(G)
+        node_data = _build_node_data(G)
 
-    # Extract reusable pagerank dict
-    pagerank = network_metrics.pop("pagerank", {})  # remove from metrics dict (sent separately)
-    communities = network_metrics.get("communities", [])
+        # -- 4. Network analysis (PageRank computed ONCE here) ---------------------
+        analyzer = NetworkAnalyzer()
+        network_metrics = analyzer.compute_metrics(G, seed=request.seed)
 
-    top_influencers = analyzer.get_influential_nodes(G, pagerank, top_n=10)
-    top_influencer_ids = {inf["node_id"] for inf in top_influencers}
+        # Extract reusable pagerank dict
+        pagerank = network_metrics.pop("pagerank", {})  # remove from metrics dict (sent separately)
+        communities = network_metrics.get("communities", [])
+
+        top_influencers = analyzer.get_influential_nodes(G, pagerank, top_n=10)
+        top_influencer_ids = {inf["node_id"] for inf in top_influencers}
+
+        # Cache for subsequent reuse
+        cache_key = f"{profile['id']}_{request.graph_model_override}_{request.n_nodes}_{request.demographic_mode}_{request.seed}"
+        cached_obj = {
+            "G": G,
+            "node_data": node_data,
+            "graph_data": graph_data,
+            "metrics": network_metrics,
+            "pagerank": pagerank,
+            "demographic_data": demographic_data,
+            "profile": profile,
+            "top_influencers": top_influencers,
+        }
+        _NETWORK_CACHE[cache_key] = cached_obj
 
     # -- 5. Diffusion simulation (multiple runs) --------------------------------
     diffusion = DiffusionEngine()
@@ -581,6 +638,19 @@ def run_simulation(request: SimulationRunRequest) -> dict:  # noqa: C901
         node_data=node_data,
     )
 
+    # -- 11b. Advanced SNA Syllabus Extensions (Phase 9) -----------------------
+    extensions_data = None
+    if request.include_extensions and request.n_nodes <= 1500:
+        try:
+            extensions_data = run_all_extensions(
+                G=G,
+                top_influencers=top_influencers,
+                appeal_factor=content.get("appeal_factor", 0.5),
+                seed=request.seed,
+            )
+        except Exception as e:
+            extensions_data = {"error": str(e)}
+
     # -- 12. Build response ----------------------------------------------------
     safe_history = _safe_propagation_history(best_run.get("propagation_history", []))
 
@@ -681,6 +751,8 @@ def run_simulation(request: SimulationRunRequest) -> dict:  # noqa: C901
         "transmission_matrix": transmission_matrix,
         # Knowledge Graph (Phase 6)
         "knowledge_graph": knowledge_graph,
+        # Syllabus Extensions (Phase 9)
+        "extensions": extensions_data,
         # Embeddings
         "node2vec_data": node2vec_data,
         # Compact summary for Gemini insights (D11 partial fix)
@@ -730,4 +802,62 @@ def run_simulation(request: SimulationRunRequest) -> dict:  # noqa: C901
         },
     }
 
-    return _numpy_safe(response)
+    # Generate deterministic run_id & cache run
+    run_cache_key = f"{request.content_id}_{request.profile_id}_{request.seed}_{request.n_runs}_{request.n_seeds}_{request.diffusion_model}_{request.n_nodes}"
+    run_id = f"run_{hashlib.md5(run_cache_key.encode()).hexdigest()[:12]}"
+    response["run_id"] = run_id
+
+    safe_response = _numpy_safe(response)
+
+    if len(_RUNS_CACHE) >= _MAX_RUNS_CACHE:
+        oldest_k = next(iter(_RUNS_CACHE))
+        del _RUNS_CACHE[oldest_k]
+    _RUNS_CACHE[run_id] = safe_response
+
+    return safe_response
+
+
+@router.get("/runs/{run_id}/export")
+def export_simulation_run(run_id: str, format: str = "json") -> Any:
+    """Export simulation results as JSON or CSV file per PRD data section."""
+    run = _RUNS_CACHE.get(run_id)
+    if not run:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Simulation run '{run_id}' not found in active session cache.",
+        )
+
+    if format.lower() == "csv":
+        nodes = run.get("network_data", {}).get("nodes", [])
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow([
+            "node_id", "age_group", "activity_level", "influence_score",
+            "pagerank", "community", "is_seed", "activated",
+            "activation_round", "activated_by", "activation_frequency"
+        ])
+        for n in nodes:
+            writer.writerow([
+                n.get("id"),
+                n.get("age_group"),
+                n.get("activity_level"),
+                n.get("influence_score"),
+                n.get("pagerank"),
+                n.get("community"),
+                n.get("is_seed"),
+                n.get("activated"),
+                n.get("activation_round"),
+                n.get("activated_by"),
+                n.get("activation_frequency"),
+            ])
+        csv_data = output.getvalue()
+        return Response(
+            content=csv_data,
+            media_type="text/csv",
+            headers={"Content-Disposition": f"attachment; filename=viralscope_{run_id}.csv"},
+        )
+
+    return JSONResponse(
+        content=run,
+        headers={"Content-Disposition": f"attachment; filename=viralscope_{run_id}.json"},
+    )

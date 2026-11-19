@@ -1,3 +1,11 @@
+/**
+ * syllabusMap.js — Verified SNA Syllabus Reference for ViralScope.
+ *
+ * Every concept maps to an actual implementation in the Python backend,
+ * with verified file/function references, purpose explanations, implementation
+ * status, and live value keys.
+ */
+
 export const SYLLABUS_UNITS = [
   {
     unit: 1,
@@ -5,28 +13,49 @@ export const SYLLABUS_UNITS = [
     color: '#6366f1',
     concepts: [
       {
-        name: 'Graph Objects & Representation',
+        id: 'u1_graph_rep',
+        name: 'Directed Graph Representation (nx.DiGraph)',
         explanation:
-          'A graph G = (V, E) consists of a set of vertices V and edges E connecting pairs of vertices. Graphs can be represented as adjacency matrices, adjacency lists, or edge lists depending on the density and operations required.',
-        viralScope: 'ViralScope builds NetworkX directed graphs from simulated user nodes and their follow/interact edges.',
+          'A directed graph G=(V,E) where edge u→v specifies that node v can receive content transmissions originating from or relayed by node u. Stored as adjacency lists with edge attributes.',
+        implemented_in: 'backend/engines/network_generator.py::NetworkGenerator.generate',
+        why_used:
+          'Accurately represents asymmetric social media relationships (e.g., Twitter/X followers) where information cascade directions flow from sharer to follower.',
+        status: 'Implemented',
+        live_value_key: 'network_metrics.n_nodes',
+        formatValue: (v, run) =>
+          run?.network_metrics
+            ? `${run.network_metrics.n_nodes} nodes, ${run.network_metrics.n_edges} directed edges (reciprocity: ${Math.round((run.network_metrics.reciprocity || 0) * 100)}%)`
+            : null,
       },
       {
-        name: 'Node Types & Edge Types',
+        id: 'u1_heterogeneous_kg',
+        name: 'Heterogeneous Knowledge Graph',
         explanation:
-          'Nodes can represent users, content, or groups, each with associated attributes. Edges can be directed (follower → followed) or undirected (mutual connection), and weighted by interaction frequency or affinity scores.',
-        viralScope: 'Each user node stores age group, interests, and activity level. Edges carry influence probability weights used in IC/LT models.',
+          'A multi-relational network integrating 4 entity node types (user, content, topic, community) connected by 5 typed relations (connected_to, shares, influences, belongs_to, related_to).',
+        implemented_in: 'backend/routers/simulations.py::_build_knowledge_graph',
+        why_used:
+          'Connects user behavioral profiles with semantic content attributes and collective community structures for holistic cascade reasoning.',
+        status: 'Implemented',
+        live_value_key: 'knowledge_graph',
+        formatValue: (v, run) =>
+          run?.knowledge_graph?.nodes
+            ? `${run.knowledge_graph.nodes.length} entities, ${run.knowledge_graph.edges.length} multi-type relations`
+            : null,
       },
       {
-        name: 'Adjacency Matrix',
+        id: 'u1_adjacency_density',
+        name: 'Graph Density & Sparsity',
         explanation:
-          'An N×N matrix where entry A[i][j] = 1 if an edge exists from node i to node j. Sparse graphs use sparse matrix formats for memory efficiency. Eigenvalues of the adjacency matrix relate to graph spectral properties.',
-        viralScope: 'Used internally by NetworkX for centrality computations and to seed the propagation model transition matrices.',
-      },
-      {
-        name: 'NetworkX Library',
-        explanation:
-          'NetworkX is a Python library for creation, manipulation, and study of the structure, dynamics, and functions of complex networks. It supports directed and undirected graphs with node/edge attributes.',
-        viralScope: 'The backend uses NetworkX as the primary graph engine — generating, analyzing, and running simulations on user networks.',
+          'Graph density is the ratio of realized edges to total possible directed edges: |E| / (|V|(|V|-1)). Sparse graphs have density << 0.05.',
+        implemented_in: 'backend/engines/network_analysis.py::NetworkAnalyzer.compute_metrics',
+        why_used:
+          'Realistic online social networks are sparse. Tracking density ensures simulated connectivity remains within empirical social boundaries.',
+        status: 'Implemented',
+        live_value_key: 'network_metrics.density',
+        formatValue: (v, run) =>
+          run?.network_metrics?.density != null
+            ? `${(run.network_metrics.density * 100).toFixed(2)}%`
+            : null,
       },
     ],
   },
@@ -36,34 +65,64 @@ export const SYLLABUS_UNITS = [
     color: '#8b5cf6',
     concepts: [
       {
-        name: 'Degree Distribution & Power Law',
+        id: 'u2_power_law',
+        name: 'Scale-Free Degree Distribution & Power Law',
         explanation:
-          'The degree distribution P(k) gives the fraction of nodes with degree k. Social networks exhibit a power-law distribution P(k) ∝ k^(-γ) with γ typically between 2 and 3, indicating a small number of highly connected hubs.',
-        viralScope: 'ViralScope plots the degree distribution to verify scale-free properties and identify hub nodes that act as super-spreaders.',
+          'Empirical power-law estimation P(k) ∝ k^(-α) calculated via continuous Clauset-Shalizi-Newman Maximum Likelihood Estimation (MLE).',
+        implemented_in: 'backend/engines/extensions.py::compute_power_law_fit',
+        why_used:
+          'Characterizes the presence of extreme super-spreader hubs that disproportionately accelerate cascade reach in scale-free networks.',
+        status: 'Implemented',
+        live_value_key: 'extensions.power_law.alpha',
+        formatValue: (v, run) =>
+          run?.extensions?.power_law?.alpha != null
+            ? `Estimated α = ${run.extensions.power_law.alpha} (k_min = ${run.extensions.power_law.k_min})`
+            : null,
       },
       {
-        name: 'Clustering Coefficient',
+        id: 'u2_clustering',
+        name: 'Clustering Coefficient & Triadic Closure',
         explanation:
-          'The local clustering coefficient Cᵢ of a node i measures the fraction of its neighbors that are also connected to each other. The global clustering coefficient averages this over all nodes, indicating network transitivity.',
-        viralScope: 'High clustering in a community indicates tight-knit groups where content spreads rapidly within the cluster before crossing community boundaries.',
+          'Mean local clustering C_avg measures the proportion of a node’s neighbor pairs that are mutually linked, quantifying local transitivity.',
+        implemented_in: 'backend/engines/network_analysis.py::NetworkAnalyzer.compute_metrics',
+        why_used:
+          'High clustering generates echo chambers and cohesive circles that facilitate localized viral saturation before boundary crossings.',
+        status: 'Implemented',
+        live_value_key: 'network_metrics.avg_clustering',
+        formatValue: (v, run) =>
+          run?.network_metrics?.avg_clustering != null
+            ? `C_avg = ${run.network_metrics.avg_clustering.toFixed(4)}`
+            : null,
       },
       {
-        name: 'Erdős–Rényi (ER) Model',
+        id: 'u2_ba_model',
+        name: 'Barabási–Albert Preferential Attachment',
         explanation:
-          'In the G(n, p) model, n nodes are connected by edges independently with probability p. This generates random graphs with a Poisson degree distribution, useful as a null model baseline.',
-        viralScope: 'ER graphs serve as a comparison baseline — real social networks exhibit much higher clustering and heavier tails than ER models.',
+          'Generates scale-free network topologies via rich-get-richer attachment where new nodes link with probability proportional to node degree.',
+        implemented_in: 'backend/engines/network_generator.py::NetworkGenerator._generate_barabasi_albert',
+        why_used:
+          'Replicates the organic emergence of mega-influencers and power-law degree tails found in modern social platforms.',
+        status: 'Implemented',
+        live_value_key: 'network_metrics.avg_degree',
+        formatValue: (v, run) =>
+          run?.profile?.graph_type
+            ? `Graph archetype: ${run.profile.graph_type} (avg degree: ${run.network_metrics?.avg_degree?.toFixed(1)})`
+            : null,
       },
       {
-        name: 'Barabási–Albert (BA) Model',
+        id: 'u2_ws_model',
+        name: 'Watts–Strogatz Small-World Model',
         explanation:
-          'The BA model generates scale-free networks through preferential attachment: new nodes connect to existing nodes with probability proportional to their current degree. This reproduces the power-law degree distribution observed in real networks.',
-        viralScope: 'ViralScope uses a modified BA model for the core network skeleton, ensuring the simulated network has realistic influencer hubs.',
-      },
-      {
-        name: 'Watts–Strogatz (WS) Model',
-        explanation:
-          'Starting with a ring lattice, WS rewires edges with probability β, interpolating between regular lattices (β=0) and random graphs (β=1). At intermediate β, the network exhibits high clustering (like lattices) and short path lengths (like random graphs) — the "small-world" property.',
-        viralScope: 'The small-world structure explains why viral content can reach distant parts of a large network in just a few propagation steps.',
+          'Interpolates between ordered lattice clustering and random shortcuts via rewiring probability β, demonstrating the small-world phenomenon.',
+        implemented_in: 'backend/engines/network_generator.py::NetworkGenerator._generate_watts_strogatz',
+        why_used:
+          'Produces short characteristic path lengths alongside high triad clustering, explaining rapid global message reach.',
+        status: 'Implemented',
+        live_value_key: 'network_metrics.avg_clustering',
+        formatValue: (v, run) =>
+          run?.network_metrics?.avg_clustering != null
+            ? `Clustering = ${run.network_metrics.avg_clustering.toFixed(3)}`
+            : null,
       },
     ],
   },
@@ -73,28 +132,64 @@ export const SYLLABUS_UNITS = [
     color: '#06b6d4',
     concepts: [
       {
-        name: 'PageRank',
+        id: 'u3_pagerank',
+        name: 'PageRank Directed Centrality',
         explanation:
-          'PageRank computes the importance of a node based on the quantity and quality of links pointing to it. The iterative formula is: PR(u) = (1-d)/N + d × Σ PR(v)/L(v), where d is the damping factor (~0.85), N is total nodes, and L(v) is the out-degree of neighbor v.',
-        viralScope: 'The top 10 PageRank nodes are identified as "Key Influencers." Seeding these nodes maximizes expected propagation reach.',
+          'Stationary distribution of a random surfer on the directed graph with damping factor d=0.85, weighting incoming links by source authority.',
+        implemented_in: 'backend/engines/network_analysis.py::NetworkAnalyzer.compute_pagerank',
+        why_used:
+          'Pinpoints topologically dominant nodes for strategic influencer seeding to maximize diffusion cascades.',
+        status: 'Implemented',
+        live_value_key: 'top_influencers',
+        formatValue: (v, run) =>
+          run?.top_influencers?.[0]
+            ? `Top node #${run.top_influencers[0].node_id} (PR: ${run.top_influencers[0].pagerank.toFixed(5)})`
+            : null,
       },
       {
-        name: 'HITS Algorithm',
+        id: 'u3_hits',
+        name: 'HITS Algorithm (Authorities & Hubs)',
         explanation:
-          'Hyperlink-Induced Topic Search computes two scores per node: Authority (how good a source of information) and Hub (how good at pointing to authoritative sources). They reinforce each other iteratively: auth(u) = Σ hub(v) for all v→u.',
-        viralScope: 'HITS authority scores complement PageRank for identifying content amplifiers vs. content creators in the network.',
+          'Hyperlink-Induced Topic Search iteratively computes dual Hub (disseminator) and Authority (source) scores, checking correlation with PageRank.',
+        implemented_in: 'backend/engines/extensions.py::compute_hits',
+        why_used:
+          'Disentangles content creators from viral broadcasters and correlates them with PageRank rankings.',
+        status: 'Extension',
+        live_value_key: 'extensions.hits',
+        formatValue: (v, run) =>
+          run?.extensions?.hits?.pagerank_authority_correlation != null
+            ? `PR-Authority correlation r = ${run.extensions.hits.pagerank_authority_correlation.toFixed(3)}`
+            : null,
       },
       {
-        name: 'Louvain Community Detection',
+        id: 'u3_louvain',
+        name: 'Louvain Modularity Maximization',
         explanation:
-          'The Louvain method is a greedy modularity optimization algorithm. It iteratively moves nodes between communities to maximize the modularity score Q = Σ[Aᵢⱼ - kᵢkⱼ/2m]/2m. It runs in O(n log n) making it scalable to large networks.',
-        viralScope: 'ViralScope uses Louvain to detect user communities. The Communities graph mode colors nodes by their detected community.',
+          'Scalable greedy optimization of Newman’s modularity metric Q with resolution tuning, detecting non-overlapping community partitions in O(N log N).',
+        implemented_in: 'backend/engines/extensions.py::compute_louvain_communities',
+        why_used:
+          'Identifies structural community partitions that act as homophilic enclaves during viral diffusion.',
+        status: 'Implemented',
+        live_value_key: 'extensions.louvain.louvain_modularity',
+        formatValue: (v, run) =>
+          run?.extensions?.louvain?.louvain_modularity != null
+            ? `Louvain Q = ${run.extensions.louvain.louvain_modularity.toFixed(3)} (${run.extensions.louvain.louvain_count} communities)`
+            : null,
       },
       {
-        name: 'Modularity Score Q',
+        id: 'u3_girvan_newman',
+        name: 'Girvan–Newman Divisive Partitioning',
         explanation:
-          'Modularity Q ∈ [-0.5, 1] measures the strength of division of a network into communities. Q > 0.3 typically indicates significant community structure. Q = 0 means no more edges within communities than expected by chance.',
-        viralScope: 'The backend reports Q as a network stat. High Q means content spreads in bursts — saturating one community before jumping to another.',
+          'Hierarchical divisive community detection iteratively calculating edge-betweenness centrality and severing bridge edges; benchmarked against Louvain.',
+        implemented_in: 'backend/engines/extensions.py::compute_girvan_newman',
+        why_used:
+          'Provides an exact divisive benchmark on induced subgraphs, validating heuristic Louvain clusters via Normalized Mutual Information (NMI).',
+        status: 'Extension',
+        live_value_key: 'extensions.girvan_newman',
+        formatValue: (v, run) =>
+          run?.extensions?.girvan_newman?.nmi_with_louvain != null
+            ? `Agreement with Louvain NMI = ${run.extensions.girvan_newman.nmi_with_louvain.toFixed(3)} (best Q = ${run.extensions.girvan_newman.best_modularity})`
+            : null,
       },
     ],
   },
@@ -104,59 +199,106 @@ export const SYLLABUS_UNITS = [
     color: '#10b981',
     concepts: [
       {
+        id: 'u4_ic_model',
         name: 'Independent Cascade (IC) Model',
         explanation:
-          'In the IC model, at each step an active node u attempts to activate each inactive neighbor v with probability p(u,v). Each attempt is made exactly once. The process continues until no more activations occur.',
-        viralScope: 'IC is the default diffusion model in ViralScope. The propagation_history records which nodes were activated in each round.',
+          'Stochastic epidemic spreading where each newly activated node gets a single attempt to activate each out-neighbor v with calibrated probability p_uv.',
+        implemented_in: 'backend/engines/diffusion_engine.py::DiffusionEngine.run_independent_cascade',
+        why_used:
+          'Serves as the primary transmission engine modeling word-of-mouth diffusion over directed social links.',
+        status: 'Implemented',
+        live_value_key: 'simulation_summary.mean_activated',
+        formatValue: (v, run) =>
+          run?.simulation_summary?.mean_activated != null
+            ? `Mean reach: ${run.simulation_summary.mean_activated.toFixed(1)} ± ${run.simulation_summary.std_activated?.toFixed(1)} nodes`
+            : null,
       },
       {
+        id: 'u4_lt_model',
         name: 'Linear Threshold (LT) Model',
         explanation:
-          'In the LT model, each node v has a threshold θᵥ ∈ [0,1]. Node v becomes active when the sum of influence weights from its active neighbors exceeds θᵥ: Σ w(u,v) ≥ θᵥ. This models social conformity and peer pressure.',
-        viralScope: 'The LT toggle switches ViralScope to threshold-based diffusion, producing different cascade patterns — often slower but more stable spreads.',
+          'Threshold-based diffusion where an inactive node triggers when cumulative incoming neighbor influence exceeds its internal threshold θ_v ∈ [0,1].',
+        implemented_in: 'backend/engines/diffusion_engine.py::DiffusionEngine.run_linear_threshold',
+        why_used:
+          'Models collective peer pressure, complex contagion, and social conformity with strictly normalized incoming weights.',
+        status: 'Implemented',
+        live_value_key: 'virality_result.score',
+        formatValue: (v, run) =>
+          run?.virality_result?.score != null
+            ? `Virality Index: ${run.virality_result.score.toFixed(1)}/100 (${run.virality_result.classification})`
+            : null,
       },
       {
-        name: 'Cascade Analysis',
+        id: 'u4_robustness',
+        name: 'Network Robustness & Targeted Hub Attacks',
         explanation:
-          'A cascade is the full set of nodes activated from a seed set. Key metrics include cascade size (total activated), cascade depth (max rounds), and cascade width (max newly activated in any single round). The virality score aggregates these metrics.',
-        viralScope: 'ViralScope runs n_runs simulations and averages cascade metrics to produce robust virality estimates.',
-      },
-      {
-        name: 'Network Robustness',
-        explanation:
-          'Robustness measures how well a network maintains connectivity under targeted or random node removal. Scale-free networks are robust against random failures but vulnerable to targeted hub attacks.',
-        viralScope: 'Understanding robustness helps identify which influencer removal would most cripple a viral spread — useful for counter-misinformation strategies.',
+          'Measures giant connected component fragmentation and cascade degradation after removing 5%, 10%, 20% of hubs (Degree, PageRank) versus random nodes.',
+        implemented_in: 'backend/engines/extensions.py::compute_robustness_analysis',
+        why_used:
+          'Evaluates platform vulnerability to influencer loss and informs counter-misinformation de-platforming strategies.',
+        status: 'Extension',
+        live_value_key: 'extensions.robustness',
+        formatValue: (v, run) => {
+          const res = run?.extensions?.robustness?.results;
+          if (!res || res.length < 2) return null;
+          const prHub10 = res.find((r) => r.strategy === 'pagerank_hubs' && r.fraction === 0.1);
+          const rand10 = res.find((r) => r.strategy === 'random' && r.fraction === 0.1);
+          return prHub10 && rand10
+            ? `At 10% removal: Random giant = ${(rand10.remaining_giant_ratio * 100).toFixed(0)}%, PR hub giant = ${(prHub10.remaining_giant_ratio * 100).toFixed(0)}%`
+            : null;
+        },
       },
     ],
   },
   {
     unit: 5,
-    title: 'Graph Embeddings & Node2Vec',
+    title: 'Graph Embeddings & Representation Learning',
     color: '#f59e0b',
     concepts: [
       {
-        name: 'Graph Embeddings',
+        id: 'u5_node2vec',
+        name: 'Node2Vec Biased Random Walks',
         explanation:
-          'Graph embeddings map nodes to low-dimensional dense vectors that preserve structural properties. These vectors can then be used for downstream tasks like node classification, link prediction, and clustering.',
-        viralScope: 'Embeddings capture latent user similarity — two users close in embedding space are likely to have similar spread dynamics and content preferences.',
+          'Second-order random walks guided by return parameter p and in-out parameter q, interpolating between BFS (micro-structure) and DFS (macro-homophily).',
+        implemented_in: 'backend/engines/node2vec_module.py::Node2VecModule.fit',
+        why_used:
+          'Captures latent structural equivalence and community cohesion into dense continuous vectors.',
+        status: 'Implemented',
+        live_value_key: 'node2vec_data.embedding_source',
+        formatValue: (v, run) =>
+          run?.node2vec_data?.embedding_source
+            ? `Source: ${run.node2vec_data.embedding_source} (dims: 64, walks: ${run.node2vec_data.params?.num_walks || 10})`
+            : null,
       },
       {
-        name: 'Node2Vec Random Walks',
+        id: 'u5_link_prediction',
+        name: 'Topological Link Prediction & Held-Out AUC',
         explanation:
-          'Node2Vec generates biased random walks controlled by parameters p (return) and q (in-out). p controls the likelihood of returning to the previous node; q controls whether to explore inward (q<1) or outward (q>1) neighbors, interpolating between BFS and DFS.',
-        viralScope: 'Node2Vec embeddings trained on the network help identify structurally similar users who might be targeted for seeding campaigns.',
+          'Predicts prospective interaction links using Jaccard and Adamic-Adar neighborhood overlap metrics, evaluated via ROC-AUC on a 10% held-out test sample.',
+        implemented_in: 'backend/engines/extensions.py::compute_link_prediction',
+        why_used:
+          'Assesses topological predictability and generates intelligent connection recommendations for top influencers.',
+        status: 'Extension',
+        live_value_key: 'extensions.link_prediction',
+        formatValue: (v, run) =>
+          run?.extensions?.link_prediction?.held_out_auc != null
+            ? `Held-out edge AUC = ${run.extensions.link_prediction.held_out_auc.toFixed(3)}`
+            : null,
       },
       {
-        name: 'DeepWalk',
+        id: 'u5_role_analysis',
+        name: 'Structural Role Analysis via Latent Clustering',
         explanation:
-          'DeepWalk applies Word2Vec Skip-gram on truncated random walks on the graph, treating node sequences as "sentences." It is Node2Vec with p=1, q=1 (uniform random walks). DeepWalk was the first successful application of language model techniques to graphs.',
-        viralScope: 'DeepWalk forms the theoretical basis of Node2Vec. ViralScope uses Node2Vec for more flexible neighborhood exploration.',
-      },
-      {
-        name: 'Skip-gram & Negative Sampling',
-        explanation:
-          'The Skip-gram model maximizes log P(context | center node) over random walk sequences. Negative sampling approximates the softmax by sampling "noise" node pairs, making training efficient on large graphs.',
-        viralScope: 'The embedding training procedure underpins the latent similarity scores displayed in the Node Inspector panel.',
+          'K-means clustering on Node2Vec embeddings cross-referenced with degree/betweenness to categorize nodes into functional archetypes: hubs, bridges, and periphery.',
+        implemented_in: 'backend/engines/node2vec_module.py::Node2VecModule.compute_role_analysis',
+        why_used:
+          'Discovers functional behavioral roles that govern information flow across topological boundaries.',
+        status: 'Implemented',
+        live_value_key: 'node2vec_data.role_analysis',
+        formatValue: (v, run) =>
+          run?.node2vec_data?.role_analysis?.nmi_vs_communities != null
+            ? `Cluster-community NMI = ${run.node2vec_data.role_analysis.nmi_vs_communities.toFixed(3)}`
+            : null,
       },
     ],
   },

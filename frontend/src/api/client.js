@@ -13,6 +13,9 @@ export const api = {
   generateNetwork: (params) => client.post('/network/generate', params),
   runSimulation: (params) => client.post('/simulations/run', params),
   getInsights: (data) => client.post('/insights', data),
+  getCategoryAgeMatrix: (params) => client.get('/analytics/category-age-matrix', { params }),
+  getSyllabus: () => client.get('/syllabus'),
+  exportRunUrl: (runId, format = 'json') => `${BASE_URL}/runs/${runId}/export?format=${format}`,
   healthCheck: () => client.get('/health'),
 };
 

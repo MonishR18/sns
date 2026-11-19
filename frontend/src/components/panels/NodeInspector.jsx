@@ -1,7 +1,7 @@
 import useSimulationStore from '../../store/simulationStore';
 import Badge from '../ui/Badge';
 import { AGE_GROUP_COLORS } from '../../data/ageGroups';
-import { User, Zap, Users, Star, Radio } from 'lucide-react';
+import { User, Users, Star, Radio } from 'lucide-react';
 
 const ProgressBar = ({ value, color }) => (
   <div className="w-full h-1.5 rounded-full" style={{ background: '#374151' }}>
@@ -14,6 +14,7 @@ const ProgressBar = ({ value, color }) => (
 
 export const NodeInspector = () => {
   const selectedNode = useSimulationStore((s) => s.selectedNode);
+  const simulationResult = useSimulationStore((s) => s.simulationResult);
 
   if (!selectedNode) {
     return (
@@ -34,7 +35,6 @@ export const NodeInspector = () => {
   const ageColor = AGE_GROUP_COLORS[selectedNode.age_group] || '#6366f1';
   const isActivated = selectedNode.activated || selectedNode.activation_round >= 0;
 
-  const simulationResult = useSimulationStore((s) => s.simulationResult);
   const similarNodes = simulationResult?.node2vec_data?.similar_nodes?.[selectedNode.id] || [];
   const allNodes = simulationResult?.network_data?.nodes || [];
   const childrenCount = allNodes.filter((n) => n.activated_by === selectedNode.id).length;

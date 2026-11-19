@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
-from routers import catalog, profiles, network, simulations, insights, analytics
+from routers import catalog, profiles, network, simulations, insights, analytics, syllabus
 
 load_dotenv()
 
@@ -41,6 +41,7 @@ app.include_router(network.router, prefix="/api")
 app.include_router(simulations.router, prefix="/api")
 app.include_router(insights.router, prefix="/api")
 app.include_router(analytics.router, prefix="/api")
+app.include_router(syllabus.router, prefix="/api")
 
 
 @app.get("/api/health")

@@ -50,6 +50,9 @@ export const Sidebar = () => {
     setSeed,
     setSeedStrategy,
     setGraphModelOverride,
+    isGenerating,
+    networkId,
+    generateNetwork,
     runSimulation,
   } = useSimulationStore();
 
@@ -445,13 +448,40 @@ export const Sidebar = () => {
 
       {/* Action Footer */}
       <div
-        className="p-3 border-t shrink-0"
+        className="p-3 border-t shrink-0 flex flex-col gap-2"
         style={{ borderColor: '#374151', background: '#0d131f' }}
       >
+        <div className="flex gap-2">
+          <button
+            onClick={generateNetwork}
+            disabled={isGenerating || isSimulating || !selectedProfile}
+            className="flex-1 py-2 px-3 rounded-lg font-medium text-[11px] text-gray-200 transition-all flex items-center justify-center gap-1.5 border border-gray-700 hover:border-indigo-500 hover:bg-indigo-950/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            style={{ background: '#1e293b' }}
+          >
+            {isGenerating ? (
+              <>
+                <Spinner size="xs" />
+                <span>Generating...</span>
+              </>
+            ) : (
+              <>
+                <Share2 size={13} className="text-indigo-400" />
+                <span>Generate Network</span>
+              </>
+            )}
+          </button>
+
+          {networkId && (
+            <div className="flex items-center px-2 py-1 rounded bg-emerald-950/40 border border-emerald-800/60 text-[10px] text-emerald-300 font-mono" title={`Cached network ID: ${networkId}`}>
+              ✓ Cached
+            </div>
+          )}
+        </div>
+
         <button
           onClick={runSimulation}
           disabled={isSimulating || !selectedContent || !selectedProfile}
-          className="w-full py-2.5 px-4 rounded-xl font-semibold text-xs tracking-wide text-white transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full py-2.5 px-4 rounded-xl font-semibold text-xs tracking-wide text-white transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           style={{
             background: isSimulating
               ? '#4338ca'

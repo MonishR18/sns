@@ -179,6 +179,7 @@ class ProfileEcho(BaseModel):
 # ---------------------------------------------------------------------------
 
 class SimulationRunResponse(BaseModel):
+    run_id: Optional[str] = Field(None, description="Unique identifier for cached simulation run")
     request: RequestEcho
     content: dict
     profile: ProfileEcho

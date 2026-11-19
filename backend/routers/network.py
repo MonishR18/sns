@@ -26,13 +26,13 @@ _PROFILES_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)), "data", "simulation_profiles.json"
 )
 
-# In-memory graph cache: network_id → {G, node_data, metrics, pagerank, demographic_data, profile}
+# In-memory graph cache: network_id / cache_key → {G, node_data, metrics, pagerank, demographic_data, profile}
 _NETWORK_CACHE: dict[str, dict] = {}
-_MAX_CACHE_SIZE = 20
+_MAX_CACHE_SIZE = 40
 
 
-def get_cached_network(network_id: str) -> Optional[dict]:
-    return _NETWORK_CACHE.get(network_id)
+def get_cached_network(id_or_key: str) -> Optional[dict]:
+    return _NETWORK_CACHE.get(id_or_key)
 
 
 def _load_profiles() -> list[dict]:
@@ -136,7 +136,8 @@ def generate_network(request: NetworkGenerateRequest) -> dict:
         oldest_key = next(iter(_NETWORK_CACHE))
         del _NETWORK_CACHE[oldest_key]
 
-    _NETWORK_CACHE[net_id] = {
+    cached_obj = {
+        "network_id": net_id,
         "G": G,
         "node_data": node_data,
         "graph_data": graph_data,
@@ -146,6 +147,8 @@ def generate_network(request: NetworkGenerateRequest) -> dict:
         "profile": profile,
         "top_influencers": top_influencers,
     }
+    _NETWORK_CACHE[net_id] = cached_obj
+    _NETWORK_CACHE[cache_key] = cached_obj
 
     # Sampling for visual display (cap 1500)
     cap = 1500

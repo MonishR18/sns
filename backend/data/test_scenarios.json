@@ -1,0 +1,183 @@
+{
+  "description": "Validation benchmark test scenarios for ViralScope virality simulation.",
+  "version": "1.0.0",
+  "scenarios": [
+    {
+      "id": "scenario_1_youth_high_appeal_repost",
+      "name": "High-Appeal Youth Content on Repost Network",
+      "description": "Viral entertainment clip (ent_001) targeting youth demographic on high-reciprocity repost network.",
+      "request": {
+        "content_id": "ent_001",
+        "profile_id": "repost_centric",
+        "n_nodes": 500,
+        "demographic_mode": "india_weighted",
+        "diffusion_model": "IC",
+        "n_seeds": 10,
+        "seed_strategy": "affinity",
+        "n_runs": 5,
+        "seed": 42
+      },
+      "expected_outcome": {
+        "classification": ["High", "Very High"],
+        "min_score": 50.0,
+        "max_score": 95.0,
+        "min_reach_rate": 0.20,
+        "dominant_age_cohort": "18-24"
+      },
+      "tolerance": 0.15
+    },
+    {
+      "id": "scenario_2_senior_low_appeal_community",
+      "name": "Low-Appeal Senior Content on Community Network",
+      "description": "Niche health or governance advisory with lower appeal targeting older cohorts on tight-knit community network.",
+      "request": {
+        "content_id": "gov_004",
+        "profile_id": "community_centric",
+        "n_nodes": 500,
+        "demographic_mode": "india_weighted",
+        "diffusion_model": "IC",
+        "n_seeds": 5,
+        "seed_strategy": "affinity",
+        "n_runs": 5,
+        "seed": 42
+      },
+      "expected_outcome": {
+        "classification": ["Low", "Medium"],
+        "min_score": 5.0,
+        "max_score": 45.0,
+        "max_reach_rate": 0.25
+      },
+      "tolerance": 0.15
+    },
+    {
+      "id": "scenario_3_tech_neutral_profile",
+      "name": "Tech Innovation on Neutral Platform",
+      "description": "Emerging tech trend story evaluated on baseline platform neutral network.",
+      "request": {
+        "content_id": "tech_001",
+        "profile_id": "platform_neutral",
+        "n_nodes": 500,
+        "demographic_mode": "balanced",
+        "diffusion_model": "IC",
+        "n_seeds": 5,
+        "seed_strategy": "pagerank",
+        "n_runs": 5,
+        "seed": 42
+      },
+      "expected_outcome": {
+        "classification": ["Medium", "High"],
+        "min_score": 25.0,
+        "max_score": 75.0
+      },
+      "tolerance": 0.15
+    },
+    {
+      "id": "scenario_4_recommendation_algorithmic_spread",
+      "name": "Lifestyle Content on Algorithmic Recommendation Network",
+      "description": "Broad-appeal lifestyle narrative propelled by algorithmic discovery links (R0 = 1.30).",
+      "request": {
+        "content_id": "life_001",
+        "profile_id": "recommendation_centric",
+        "n_nodes": 500,
+        "demographic_mode": "india_weighted",
+        "diffusion_model": "IC",
+        "n_seeds": 5,
+        "seed_strategy": "affinity",
+        "n_runs": 5,
+        "seed": 42
+      },
+      "expected_outcome": {
+        "classification": ["High", "Very High"],
+        "min_score": 45.0,
+        "max_score": 90.0,
+        "min_reach_rate": 0.20
+      },
+      "tolerance": 0.15
+    },
+    {
+      "id": "scenario_5_linear_threshold_conformity",
+      "name": "Social Conformity Cascade via Linear Threshold",
+      "description": "Complex contagion with normalized threshold barriers under peer pressure.",
+      "request": {
+        "content_id": "ent_002",
+        "profile_id": "follower_centric",
+        "n_nodes": 500,
+        "demographic_mode": "india_weighted",
+        "diffusion_model": "LT",
+        "n_seeds": 15,
+        "seed_strategy": "pagerank",
+        "n_runs": 5,
+        "seed": 42
+      },
+      "expected_outcome": {
+        "classification": ["Low", "Medium", "High"],
+        "weights_sum_max": 1.0,
+        "min_score": 10.0,
+        "max_score": 70.0
+      },
+      "tolerance": 0.15
+    },
+    {
+      "id": "scenario_6_demographic_balanced_vs_india",
+      "name": "Demographic Mode Sensitivity Test",
+      "description": "Assesses demographic parity when running identical scenario under balanced vs. India-weighted cohorts.",
+      "request": {
+        "content_id": "fin_001",
+        "profile_id": "platform_neutral",
+        "n_nodes": 600,
+        "demographic_mode": "balanced",
+        "diffusion_model": "IC",
+        "n_seeds": 6,
+        "seed_strategy": "affinity",
+        "n_runs": 3,
+        "seed": 100
+      },
+      "expected_outcome": {
+        "cohort_balance_tolerance": 2,
+        "classification": ["Low", "Medium", "High"]
+      },
+      "tolerance": 0.10
+    },
+    {
+      "id": "scenario_7_targeted_seeding_comparison",
+      "name": "PageRank Seeding vs Random Seeding Comparison",
+      "description": "Proves that seeding top PageRank influencers yields greater reach than random node selection.",
+      "request": {
+        "content_id": "edu_001",
+        "profile_id": "follower_centric",
+        "n_nodes": 500,
+        "demographic_mode": "india_weighted",
+        "diffusion_model": "IC",
+        "n_seeds": 10,
+        "seed_strategy": "pagerank",
+        "n_runs": 5,
+        "seed": 42
+      },
+      "expected_outcome": {
+        "min_score": 30.0,
+        "classification": ["Medium", "High"]
+      },
+      "tolerance": 0.15
+    },
+    {
+      "id": "scenario_8_reproducibility_invariance",
+      "name": "Strict Seed Determinism and Reproducibility",
+      "description": "Verifies that two identical requests with fixed seed 777 yield byte-identical virality metrics.",
+      "request": {
+        "content_id": "ent_003",
+        "profile_id": "repost_centric",
+        "n_nodes": 300,
+        "demographic_mode": "india_weighted",
+        "diffusion_model": "IC",
+        "n_seeds": 5,
+        "seed_strategy": "affinity",
+        "n_runs": 3,
+        "seed": 777
+      },
+      "expected_outcome": {
+        "byte_identical": true
+      },
+      "tolerance": 0.0
+    }
+  ]
+}

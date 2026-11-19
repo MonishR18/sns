@@ -1,6 +1,7 @@
 import useSimulationStore from '../../store/simulationStore';
 import Badge from '../ui/Badge';
-import { TrendingUp, Users, Layers, Hash, AlertCircle } from 'lucide-react';
+import { api } from '../../api/client';
+import { TrendingUp, Users, Layers, Hash, AlertCircle, Download, FileSpreadsheet, FileJson } from 'lucide-react';
 
 const ScoreGauge = ({ score, classification }) => {
   const radius = 54;
@@ -211,6 +212,41 @@ export const ViralityScore = () => {
           </div>
         ))}
       </div>
+
+      {/* Export Section */}
+      {simulationResult.run_id && (
+        <div
+          className="rounded-lg p-2.5 flex items-center justify-between"
+          style={{ background: '#111827', border: '1px solid #374151' }}
+        >
+          <div className="flex items-center gap-1.5 text-xs text-gray-300">
+            <Download size={14} className="text-indigo-400" />
+            <span className="font-medium">Export Run:</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <a
+              href={api.exportRunUrl(simulationResult.run_id, 'json')}
+              download
+              target="_blank"
+              rel="noreferrer"
+              className="px-2.5 py-1 rounded bg-indigo-950/60 hover:bg-indigo-900 border border-indigo-700/60 text-indigo-300 text-[11px] font-mono flex items-center gap-1 transition-colors"
+            >
+              <FileJson size={12} />
+              JSON
+            </a>
+            <a
+              href={api.exportRunUrl(simulationResult.run_id, 'csv')}
+              download
+              target="_blank"
+              rel="noreferrer"
+              className="px-2.5 py-1 rounded bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-[11px] font-mono flex items-center gap-1 transition-colors"
+            >
+              <FileSpreadsheet size={12} />
+              CSV
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* Disclaimer */}
       <div

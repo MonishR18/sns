@@ -22,8 +22,10 @@ const useSimulationStore = create((set, get) => ({
   // Simulation state
   isGenerating: false,
   isSimulating: false,
+  networkId: null,
   networkData: null,
   simulationResult: null,
+  currentRun: null,
   insights: null,
 
   // UI state
@@ -73,6 +75,36 @@ const useSimulationStore = create((set, get) => ({
     }
   },
 
+  generateNetwork: async () => {
+    const state = get();
+    const profile = state.selectedProfile || state.profiles?.profiles?.[0];
+    if (!profile) {
+      set({ error: 'Please select a profile first.' });
+      return;
+    }
+    set({ isGenerating: true, error: null });
+    try {
+      const res = await api.generateNetwork({
+        profile_id: profile.id || profile,
+        n_nodes: state.nNodes,
+        demographic_mode: state.demographicMode,
+        seed: state.seed,
+        graph_model_override: state.graphModelOverride || undefined,
+      });
+      set({
+        networkId: res.data.network_id,
+        networkData: res.data.network_data,
+        isGenerating: false,
+      });
+      return res.data;
+    } catch (err) {
+      set({
+        isGenerating: false,
+        error: err.response?.data?.detail || 'Network generation failed. Make sure the backend is running.',
+      });
+    }
+  },
+
   runSimulation: async () => {
     const state = get();
     if (!state.selectedContent || !state.selectedProfile) {
@@ -92,7 +124,7 @@ const useSimulationStore = create((set, get) => ({
       set({ selectedContent: firstContent, selectedProfile: firstProfile });
     }
 
-    set({ isSimulating: true, error: null, simulationResult: null, insights: null });
+    set({ isSimulating: true, error: null, simulationResult: null, currentRun: null, insights: null });
 
     try {
       const st = get();
@@ -107,11 +139,14 @@ const useSimulationStore = create((set, get) => ({
         seed: st.seed,
         seed_strategy: st.seedStrategy,
         graph_model_override: st.graphModelOverride || undefined,
+        network_id: st.networkId || undefined,
+        include_extensions: true,
       };
 
       const res = await api.runSimulation(params);
       set({
         simulationResult: res.data,
+        currentRun: res.data,
         networkData: res.data.network_data,
         isSimulating: false,
       });

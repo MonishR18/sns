@@ -1,5 +1,5 @@
 import {
-  AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+  XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
   ComposedChart, Line, Bar,
 } from 'recharts';
 import useSimulationStore from '../../store/simulationStore';
@@ -37,19 +37,20 @@ export const PropagationTimeline = () => {
 
   const history = simulationResult.propagation_history;
 
-  // Build cumulative reach data
-  let cumulative = 0;
+  // Build cumulative reach data cleanly
   const totalNodes = simulationResult.network_metrics?.n_nodes || 1;
-
-  const data = history.map((record) => {
+  const data = [];
+  let runningTotal = 0;
+  for (let i = 0; i < history.length; i++) {
+    const record = history[i];
     const count = typeof record === 'object' ? (record.count ?? 0) : (record || 0);
-    cumulative += count;
-    return {
-      round: typeof record === 'object' ? record.round : history.indexOf(record),
+    runningTotal += count;
+    data.push({
+      round: typeof record === 'object' ? record.round : i,
       'New Activations': count,
-      'Cumulative Reach %': +((cumulative / totalNodes) * 100).toFixed(2),
-    };
-  });
+      'Cumulative Reach %': +((runningTotal / totalNodes) * 100).toFixed(2),
+    });
+  }
 
   if (data.length === 0) {
     return (

@@ -41,6 +41,11 @@ class NetworkAnalyzer:
     # Public API
     # ------------------------------------------------------------------
 
+    def compute_pagerank(self, G: nx.Graph, alpha: float = 0.85) -> dict[int, float]:
+        """Compute PageRank centrality scores on directed graph."""
+        G_for_pr = G if G.is_directed() else G.to_undirected()
+        return nx.pagerank(G_for_pr, alpha=alpha, max_iter=200)
+
     def compute_metrics(self, G: nx.Graph, seed: int = 42) -> dict:
         """
         Compute comprehensive structural metrics for graph G.
@@ -78,8 +83,7 @@ class NetworkAnalyzer:
 
         # PageRank — public API only, computed once (D9 fix)
         # Use directed graph if available, else undirected
-        G_for_pr = G if G.is_directed() else Gu
-        pagerank = nx.pagerank(G_for_pr, alpha=0.85, max_iter=200)
+        pagerank = self.compute_pagerank(G)
         top_pagerank = sorted(
             [{"node_id": int(nid), "score": float(score)} for nid, score in pagerank.items()],
             key=lambda x: x["score"],

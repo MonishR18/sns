@@ -12,6 +12,8 @@ const useSimulationStore = create((set, get) => ({
   nRuns: 5,
   diffusionModel: 'IC',
   seed: 42,
+  seedStrategy: 'affinity',
+  graphModelOverride: null,
 
   // Data from API
   catalog: null,
@@ -43,6 +45,8 @@ const useSimulationStore = create((set, get) => ({
   setNRuns: (n) => set({ nRuns: n }),
   setDiffusionModel: (model) => set({ diffusionModel: model }),
   setSeed: (seed) => set({ seed }),
+  setSeedStrategy: (strategy) => set({ seedStrategy: strategy }),
+  setGraphModelOverride: (model) => set({ graphModelOverride: model }),
   setGraphMode: (mode) => set({ graphMode: mode }),
   setSelectedNode: (node) => set({ selectedNode: node }),
   setFilterAgeGroup: (group) => set({ filterAgeGroup: group }),
@@ -72,22 +76,37 @@ const useSimulationStore = create((set, get) => ({
   runSimulation: async () => {
     const state = get();
     if (!state.selectedContent || !state.selectedProfile) {
-      set({ error: 'Please select a content scenario and platform profile first.' });
-      return;
+      // Auto-select defaults for demo run
+      const catalog = state.catalog;
+      const profiles = state.profiles;
+      if (!catalog || !profiles) {
+        set({ error: 'Please select a content scenario and platform profile first.' });
+        return;
+      }
+      const firstContent = catalog.categories?.[0]?.scenarios?.[0];
+      const firstProfile = profiles.profiles?.[0];
+      if (!firstContent || !firstProfile) {
+        set({ error: 'Please select a content scenario and platform profile first.' });
+        return;
+      }
+      set({ selectedContent: firstContent, selectedProfile: firstProfile });
     }
 
     set({ isSimulating: true, error: null, simulationResult: null, insights: null });
 
     try {
+      const st = get();
       const params = {
-        content_id: state.selectedContent?.id || state.selectedContent,
-        profile_id: state.selectedProfile?.id || state.selectedProfile,
-        demographic_mode: state.demographicMode,
-        n_nodes: state.nNodes,
-        n_seeds: state.nSeeds,
-        n_runs: state.nRuns,
-        diffusion_model: state.diffusionModel,
-        seed: state.seed,
+        content_id: st.selectedContent?.id || st.selectedContent,
+        profile_id: st.selectedProfile?.id || st.selectedProfile,
+        demographic_mode: st.demographicMode,
+        n_nodes: st.nNodes,
+        n_seeds: st.nSeeds,
+        n_runs: st.nRuns,
+        diffusion_model: st.diffusionModel,
+        seed: st.seed,
+        seed_strategy: st.seedStrategy,
+        graph_model_override: st.graphModelOverride || undefined,
       };
 
       const res = await api.runSimulation(params);
@@ -111,7 +130,15 @@ const useSimulationStore = create((set, get) => ({
     set({ insights: null, error: null });
 
     try {
-      const res = await api.getInsights(state.simulationResult);
+      // D11 fix: send compact summary_for_insights payload, not full result
+      const compact = state.simulationResult.summary_for_insights || {
+        content: state.simulationResult.content,
+        network_metrics: state.simulationResult.network_metrics,
+        virality_result: state.simulationResult.virality_result,
+        demographic_comparison: state.simulationResult.demographic_comparison,
+        simulation_summary: state.simulationResult.simulation_summary,
+      };
+      const res = await api.getInsights(compact);
       set({ insights: res.data });
     } catch (err) {
       set({ error: 'Failed to load insights. Try again.' });

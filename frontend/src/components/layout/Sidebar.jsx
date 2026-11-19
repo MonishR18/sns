@@ -35,6 +35,8 @@ export const Sidebar = () => {
     nRuns,
     diffusionModel,
     seed,
+    seedStrategy,
+    graphModelOverride,
     isSimulating,
     error,
     setSelectedCategory,
@@ -46,6 +48,8 @@ export const Sidebar = () => {
     setNRuns,
     setDiffusionModel,
     setSeed,
+    setSeedStrategy,
+    setGraphModelOverride,
     runSimulation,
   } = useSimulationStore();
 
@@ -353,6 +357,51 @@ export const Sidebar = () => {
               onChange={(e) => setNSeeds(Number(e.target.value))}
               className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
             />
+          </div>
+
+          {/* Seed Strategy */}
+          <div>
+            <label className="block text-[11px] text-gray-400 mb-1">
+              Seed Strategy
+            </label>
+            <div className="grid grid-cols-3 gap-1">
+              {[
+                { id: 'affinity', label: 'Affinity' },
+                { id: 'pagerank', label: 'PageRank' },
+                { id: 'random', label: 'Random' },
+              ].map((strat) => (
+                <button
+                  key={strat.id}
+                  onClick={() => setSeedStrategy(strat.id)}
+                  className="py-1 px-1.5 rounded border text-[11px] font-medium text-center transition-all"
+                  style={{
+                    background: seedStrategy === strat.id ? '#6366f120' : '#1f293750',
+                    borderColor: seedStrategy === strat.id ? '#6366f1' : '#374151',
+                    color: seedStrategy === strat.id ? '#818cf8' : '#9ca3af',
+                  }}
+                >
+                  {strat.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Advanced: Graph Model Override */}
+          <div>
+            <label className="block text-[11px] text-gray-400 mb-1">
+              Advanced – Graph Model
+            </label>
+            <select
+              value={graphModelOverride || ''}
+              onChange={(e) => setGraphModelOverride(e.target.value || null)}
+              className="w-full py-1.5 px-2 rounded bg-gray-800 border border-gray-700 text-gray-200 text-xs focus:outline-none focus:border-indigo-500"
+            >
+              <option value="">Profile Default ({selectedProfile?.graph_type || 'auto'})</option>
+              <option value="barabasi_albert">Barabási–Albert (Scale-Free)</option>
+              <option value="watts_strogatz">Watts–Strogatz (Small-World)</option>
+              <option value="erdos_renyi">Erdős–Rényi (Random)</option>
+              <option value="community">Stochastic Block Model (Community)</option>
+            </select>
           </div>
 
           {/* Simulation runs & Seed */}

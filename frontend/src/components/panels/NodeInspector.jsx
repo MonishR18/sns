@@ -34,6 +34,11 @@ export const NodeInspector = () => {
   const ageColor = AGE_GROUP_COLORS[selectedNode.age_group] || '#6366f1';
   const isActivated = selectedNode.activated || selectedNode.activation_round >= 0;
 
+  const simulationResult = useSimulationStore((s) => s.simulationResult);
+  const similarNodes = simulationResult?.node2vec_data?.similar_nodes?.[selectedNode.id] || [];
+  const allNodes = simulationResult?.network_data?.nodes || [];
+  const childrenCount = allNodes.filter((n) => n.activated_by === selectedNode.id).length;
+
   return (
     <div className="p-3 space-y-3">
       {/* Header */}
@@ -64,15 +69,32 @@ export const NodeInspector = () => {
       {/* Activation info */}
       {isActivated && (
         <div
-          className="rounded-lg p-2.5 flex items-center gap-2"
+          className="rounded-lg p-2.5 space-y-1"
           style={{ background: '#10b98115', border: '1px solid #10b98130' }}
         >
-          <Radio size={14} style={{ color: '#10b981' }} />
-          <span className="text-xs" style={{ color: '#10b981' }}>
-            {selectedNode.is_seed
-              ? 'Seed node — activation round 0'
-              : `Activated in round ${selectedNode.activation_round}`}
-          </span>
+          <div className="flex items-center gap-2">
+            <Radio size={14} style={{ color: '#10b981' }} />
+            <span className="text-xs font-medium" style={{ color: '#10b981' }}>
+              {selectedNode.is_seed
+                ? 'Seed node — activation round 0'
+                : `Activated in round ${selectedNode.activation_round}`}
+            </span>
+          </div>
+          {selectedNode.activated_by !== undefined && selectedNode.activated_by !== null && (
+            <p className="text-[11px] font-mono text-emerald-400/80 pl-5">
+              Activated by: Node #{selectedNode.activated_by}
+            </p>
+          )}
+          {childrenCount > 0 && (
+            <p className="text-[11px] font-mono text-indigo-400/90 pl-5">
+              Direct downstream activations: {childrenCount} nodes
+            </p>
+          )}
+          {selectedNode.activation_frequency !== undefined && (
+            <p className="text-[11px] text-gray-400 pl-5">
+              Activation frequency: {(selectedNode.activation_frequency * 100).toFixed(0)}% of runs
+            </p>
+          )}
         </div>
       )}
 
@@ -141,6 +163,28 @@ export const NodeInspector = () => {
               >
                 {interest}
               </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Node2Vec Similar Users (Phase 5) */}
+      {similarNodes.length > 0 && (
+        <div
+          className="rounded-lg p-2.5"
+          style={{ background: '#1f2937', border: '1px solid #374151' }}
+        >
+          <p className="text-xs font-medium mb-1.5" style={{ color: '#9ca3af' }}>
+            Top Similar Users (Node2Vec)
+          </p>
+          <div className="space-y-1">
+            {similarNodes.map((sim) => (
+              <div key={sim.node_id} className="flex justify-between items-center text-xs">
+                <span className="font-mono text-gray-300">User #{sim.node_id}</span>
+                <span className="font-mono text-indigo-400">
+                  {(sim.similarity * 100).toFixed(1)}% match
+                </span>
+              </div>
             ))}
           </div>
         </div>

@@ -3,6 +3,10 @@ network_analysis.py — NetworkAnalyzer for ViralScope
 
 Computes rich SNA metrics: degree distribution, PageRank, community
 detection (greedy modularity), clustering, diameter approximations, etc.
+
+Phase-1/Phase-2 fixes:
+  D9 — Use public nx.pagerank only; compute once and return dict.
+       Added import networkx as nx (was used but already imported here via top-level).
 """
 
 from __future__ import annotations
@@ -37,7 +41,7 @@ class NetworkAnalyzer:
     # Public API
     # ------------------------------------------------------------------
 
-    def compute_metrics(self, G: nx.Graph) -> dict:
+    def compute_metrics(self, G: nx.Graph, seed: int = 42) -> dict:
         """
         Compute comprehensive structural metrics for graph G.
 
@@ -45,8 +49,9 @@ class NetworkAnalyzer:
         -------
         dict with keys:
             n_nodes, n_edges, avg_degree, density, avg_clustering,
-            transitivity, degree_distribution, top_pagerank,
-            communities, modularity, diameter, avg_path_length
+            transitivity, degree_distribution, pagerank (full dict),
+            top_pagerank, communities, modularity, diameter, avg_path_length,
+            n_communities
         """
         # Ensure undirected for most metrics
         Gu = G.to_undirected() if G.is_directed() else G
@@ -71,38 +76,55 @@ class NetworkAnalyzer:
             key=lambda x: x["degree"],
         )
 
-        # PageRank
-        try:
-            from networkx.algorithms.link_analysis.pagerank_alg import _pagerank_python
-            pagerank = _pagerank_python(Gu, alpha=0.85, max_iter=200)
-        except Exception:
-            pagerank = nx.pagerank(Gu, alpha=0.85, max_iter=200)
+        # PageRank — public API only, computed once (D9 fix)
+        # Use directed graph if available, else undirected
+        G_for_pr = G if G.is_directed() else Gu
+        pagerank = nx.pagerank(G_for_pr, alpha=0.85, max_iter=200)
         top_pagerank = sorted(
             [{"node_id": int(nid), "score": float(score)} for nid, score in pagerank.items()],
             key=lambda x: x["score"],
             reverse=True,
         )[:20]
 
-        # Community detection (greedy modularity)
+        # Community detection (greedy modularity on undirected)
         communities_raw = list(greedy_modularity_communities(Gu))
         communities = [sorted([int(n) for n in c]) for c in communities_raw]
         modularity = float(
             nx.algorithms.community.quality.modularity(Gu, communities_raw)
         )
 
+        # Communities summary (size + placeholder reach_rate — filled in by router)
+        communities_summary = [
+            {"id": i, "size": len(c), "reach_rate": 0.0}
+            for i, c in enumerate(communities)
+        ]
+
         # Diameter & average path length (approximate for large graphs)
-        diameter, avg_path_length = self._approximate_diameter_and_path(Gu)
+        diameter, avg_path_length = self._approximate_diameter_and_path(Gu, seed=seed)
+
+        # Reciprocity and in/out degrees for directed graphs (Phase 3 D6 fix)
+        reciprocity = float(nx.reciprocity(G)) if G.is_directed() else 1.0
+        in_degrees = [d for _, d in G.in_degree()] if G.is_directed() else degrees
+        out_degrees = [d for _, d in G.out_degree()] if G.is_directed() else degrees
+        avg_in_degree = float(sum(in_degrees) / len(in_degrees)) if in_degrees else 0.0
+        avg_out_degree = float(sum(out_degrees) / len(out_degrees)) if out_degrees else 0.0
 
         return {
             "n_nodes": n_nodes,
             "n_edges": n_edges,
             "avg_degree": round(avg_degree, 4),
+            "avg_in_degree": round(avg_in_degree, 4),
+            "avg_out_degree": round(avg_out_degree, 4),
             "density": round(density, 6),
+            "reciprocity": round(reciprocity, 4),
             "avg_clustering": round(avg_clustering, 4),
             "transitivity": round(transitivity, 4),
             "degree_distribution": degree_distribution,
+            "pagerank": pagerank,  # full dict returned for reuse
             "top_pagerank": top_pagerank,
             "communities": communities,
+            "communities_summary": communities_summary,
+            "n_communities": len(communities),
             "modularity": round(modularity, 4),
             "diameter": diameter,
             "avg_path_length": round(avg_path_length, 4),
@@ -135,10 +157,14 @@ class NetworkAnalyzer:
         result = []
         for node_id, pr in sorted_nodes:
             attrs = G.nodes.get(node_id, {})
+            in_deg = G.in_degree(node_id) if G.is_directed() else G.degree(node_id)
+            out_deg = G.out_degree(node_id) if G.is_directed() else G.degree(node_id)
             result.append({
                 "node_id": int(node_id),
                 "pagerank": round(float(pr), 6),
                 "degree": int(G.degree(node_id)),
+                "in_degree": int(in_deg),
+                "out_degree": int(out_deg),
                 "age_group": attrs.get("age_group", "unknown"),
                 "influence_score": float(attrs.get("influence_score", 0.0)),
                 "activity_level": float(attrs.get("activity_level", 0.0)),

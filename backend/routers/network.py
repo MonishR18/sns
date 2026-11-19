@@ -1,11 +1,16 @@
 """
 routers/network.py — Network generation router for ViralScope API.
+
+POST /network/generate generates a synthetic network graph, computes metrics,
+samples if necessary, assigns a network_id, and caches it for the simulation step.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import random as _random
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException
@@ -20,6 +25,14 @@ router = APIRouter(tags=["Network"])
 _PROFILES_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)), "data", "simulation_profiles.json"
 )
+
+# In-memory graph cache: network_id → {G, node_data, metrics, pagerank, demographic_data, profile}
+_NETWORK_CACHE: dict[str, dict] = {}
+_MAX_CACHE_SIZE = 20
+
+
+def get_cached_network(network_id: str) -> Optional[dict]:
+    return _NETWORK_CACHE.get(network_id)
 
 
 def _load_profiles() -> list[dict]:
@@ -62,6 +75,10 @@ class NetworkGenerateRequest(BaseModel):
         description="Demographic distribution mode: 'balanced' or 'india_weighted'",
     )
     seed: int = Field(42, description="Random seed for reproducibility")
+    graph_model_override: Optional[str] = Field(
+        None,
+        description="Optional graph model override: 'barabasi_albert' | 'watts_strogatz' | 'erdos_renyi' | 'community'",
+    )
 
 
 # ------------------------------------------------------------------
@@ -73,9 +90,18 @@ def generate_network(request: NetworkGenerateRequest) -> dict:
     """
     Generate a synthetic social network graph.
 
-    Returns nodes, edges, demographic distribution, and network metrics.
+    Returns network_id, network_data (nodes, edges, sampled, sampling_info),
+    network_metrics, top_influencers, and demographic distribution.
+    Caches the graph in-memory for immediate use in /simulations/run.
     """
     profile = _get_profile(request.profile_id)
+    if request.graph_model_override:
+        profile = dict(profile)
+        profile["graph_type"] = request.graph_model_override
+
+    # Deterministic network_id
+    cache_key = f"{profile['id']}_{request.graph_model_override}_{request.n_nodes}_{request.demographic_mode}_{request.seed}"
+    net_id = f"net_{hashlib.md5(cache_key.encode()).hexdigest()[:12]}"
 
     demo_engine = DemographicEngine()
     generator = NetworkGenerator()
@@ -94,27 +120,69 @@ def generate_network(request: NetworkGenerateRequest) -> dict:
         n_nodes=request.n_nodes,
         seed=request.seed,
         demographic_data=demographic_data,
+        graph_model_override=request.graph_model_override,
     )
 
-    # Serialise graph
     graph_data = generator.get_graph_data(G)
+    node_data = {int(nid): dict(attrs) for nid, attrs in G.nodes(data=True)}
 
-    # Compute metrics — trim heavy fields for network-only endpoint
-    metrics = analyzer.compute_metrics(G)
-    # Exclude communities list (can be large) from lightweight endpoint
-    metrics_summary = {k: v for k, v in metrics.items() if k != "communities"}
-    metrics_summary["n_communities"] = len(metrics.get("communities", []))
+    # Compute metrics
+    metrics = analyzer.compute_metrics(G, seed=request.seed)
+    pagerank = metrics.pop("pagerank", {})
+    top_influencers = analyzer.get_influential_nodes(G, pagerank, top_n=10)
+
+    # Cache graph for subsequent simulation runs
+    if len(_NETWORK_CACHE) >= _MAX_CACHE_SIZE:
+        oldest_key = next(iter(_NETWORK_CACHE))
+        del _NETWORK_CACHE[oldest_key]
+
+    _NETWORK_CACHE[net_id] = {
+        "G": G,
+        "node_data": node_data,
+        "graph_data": graph_data,
+        "metrics": metrics,
+        "pagerank": pagerank,
+        "demographic_data": demographic_data,
+        "profile": profile,
+        "top_influencers": top_influencers,
+    }
+
+    # Sampling for visual display (cap 1500)
+    cap = 1500
+    total_nodes = len(graph_data["nodes"])
+    if total_nodes > cap:
+        rng = _random.Random(request.seed)
+        all_nodes = graph_data["nodes"]
+        shown_nodes = rng.sample(all_nodes, cap)
+        shown_ids = {n["id"] for n in shown_nodes}
+        shown_edges = [
+            e for e in graph_data["edges"]
+            if e["source"] in shown_ids and e["target"] in shown_ids
+        ]
+        sampled = True
+        sampling_info = {"total_nodes": total_nodes, "shown_nodes": cap}
+    else:
+        shown_nodes = graph_data["nodes"]
+        shown_edges = graph_data["edges"]
+        sampled = False
+        sampling_info = {"total_nodes": total_nodes, "shown_nodes": total_nodes}
 
     return _numpy_safe({
+        "network_id": net_id,
         "profile": {
             "id": profile["id"],
             "label": profile["label"],
             "graph_type": profile["graph_type"],
+            "base_propagation_prob": profile["base_propagation_prob"],
+            "target_r0": profile.get("target_r0", 1.0),
         },
-        "graph": {
-            "nodes": graph_data["nodes"],
-            "edges": graph_data["edges"],
+        "network_data": {
+            "nodes": shown_nodes,
+            "edges": shown_edges,
+            "sampled": sampled,
+            "sampling_info": sampling_info,
         },
+        "network_metrics": metrics,
+        "top_influencers": top_influencers,
         "demographic_distribution": demographic_data,
-        "network_metrics": metrics_summary,
     })

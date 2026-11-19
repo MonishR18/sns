@@ -29,7 +29,10 @@ export const AgeGroupChart = () => {
   const [tab, setTab] = useState('bar');
   const simulationResult = useSimulationStore((s) => s.simulationResult);
 
-  if (!simulationResult?.age_group_stats) {
+  // D3 fix: use demographic_comparison (canonical key), not age_group_stats
+  const ags = simulationResult?.demographic_comparison;
+
+  if (!ags || Object.keys(ags).length === 0) {
     return (
       <div className="flex items-center justify-center h-32">
         <p className="text-sm" style={{ color: '#6b7280' }}>No demographic data yet</p>
@@ -37,23 +40,21 @@ export const AgeGroupChart = () => {
     );
   }
 
-  const ags = simulationResult.age_group_stats;
-
   const barData = Object.entries(ags).map(([group, stats]) => ({
     group,
-    'Reach Rate': +(stats.reach_rate * 100).toFixed(2),
+    'Reach %': +(stats.reach_rate * 100).toFixed(2),
     color: AGE_GROUP_COLORS[group] || '#6366f1',
   }));
 
-  const radarData = ['Reach Rate', 'Activity', 'Affinity'].map((metric) => {
+  const radarData = ['Reach %', 'Activity'].map((metric) => {
     const point = { metric };
     Object.entries(ags).forEach(([group, stats]) => {
       point[group] = +(
-        metric === 'Reach Rate'
+        metric === 'Reach %'
           ? (stats.reach_rate || 0) * 100
-          : metric === 'Activity'
-          ? (stats.avg_activity || 0) * 100
-          : (stats.content_affinity || 0) * 100
+          : (stats.avg_activation_round
+              ? Math.max(0, 100 - stats.avg_activation_round * 10)
+              : 50)
       ).toFixed(1);
     });
     return point;
@@ -61,6 +62,9 @@ export const AgeGroupChart = () => {
 
   return (
     <div>
+      <p className="text-[10px] text-amber-400/70 mb-2 italic">
+        Simulation assumption — age affinity values are project-defined parameters.
+      </p>
       {/* Tab switcher */}
       <div className="flex gap-1 mb-3">
         {['bar', 'radar'].map((t) => (
@@ -98,7 +102,7 @@ export const AgeGroupChart = () => {
               width={40}
             />
             <Tooltip content={<CustomTooltip />} />
-            <Bar dataKey="Reach Rate" radius={[0, 4, 4, 0]}>
+            <Bar dataKey="Reach %" radius={[0, 4, 4, 0]}>
               {barData.map((entry) => (
                 <Cell key={entry.group} fill={entry.color} />
               ))}

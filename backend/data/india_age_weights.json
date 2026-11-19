@@ -1,0 +1,16 @@
+{
+  "source": "United Nations Population Division, World Population Prospects (2022 Revision) and Ministry of Statistics and Programme Implementation (MoSPI) India Projected Population Estimates",
+  "year": 2023,
+  "url": "https://population.un.org/wpp/",
+  "retrieved_on": "2026-11-19",
+  "method": "Adult (18+) population shares calculated by aggregating 5-year UN WPP cohort estimates for India, renormalised across the six ViralScope operational brackets.",
+  "status": "cited",
+  "cohort_shares": {
+    "18-24": 0.205,
+    "25-34": 0.268,
+    "35-44": 0.212,
+    "45-54": 0.147,
+    "55-64": 0.098,
+    "65+":   0.070
+  }
+}

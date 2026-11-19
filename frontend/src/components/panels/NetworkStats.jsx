@@ -20,7 +20,8 @@ const StatCard = ({ label, value, unit }) => (
 export const NetworkStats = () => {
   const simulationResult = useSimulationStore((s) => s.simulationResult);
 
-  if (!simulationResult?.network_stats) {
+  // D3 fix: use network_metrics (canonical key), not network_stats
+  if (!simulationResult?.network_metrics) {
     return (
       <div className="flex items-center justify-center h-24">
         <p className="text-sm" style={{ color: '#6b7280' }}>No network data yet</p>
@@ -28,24 +29,39 @@ export const NetworkStats = () => {
     );
   }
 
-  const ns = simulationResult.network_stats;
+  const ns = simulationResult.network_metrics;
 
   const stats = [
     { label: 'Nodes', value: ns.n_nodes?.toLocaleString() },
     { label: 'Edges', value: ns.n_edges?.toLocaleString() },
     { label: 'Avg Degree', value: ns.avg_degree?.toFixed(2) },
     { label: 'Density', value: ns.density?.toFixed(5) },
-    { label: 'Clustering', value: ns.clustering_coefficient?.toFixed(4) },
+    // D3 fix: use avg_clustering (canonical), not clustering_coefficient
+    { label: 'Clustering', value: ns.avg_clustering?.toFixed(4) },
     { label: 'Modularity', value: ns.modularity?.toFixed(4) },
-    { label: 'Communities', value: ns.n_communities },
+    // D3 fix: use n_communities from network_metrics
+    { label: 'Communities', value: ns.n_communities ?? '—' },
     { label: 'Diameter', value: ns.diameter ?? 'N/A' },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {stats.map((s) => (
-        <StatCard key={s.label} {...s} />
-      ))}
+    <div>
+      <div className="grid grid-cols-2 gap-2">
+        {stats.map((s) => (
+          <StatCard key={s.label} {...s} />
+        ))}
+      </div>
+      {simulationResult.network_data?.sampled && (
+        <div
+          className="mt-2 px-2 py-1 rounded text-xs"
+          style={{ background: '#7c3aed20', color: '#a78bfa', border: '1px solid #7c3aed40' }}
+        >
+          ⚠ Graph displayed is a sampled subgraph (
+          {simulationResult.network_data.sampling_info?.shown_nodes} of{' '}
+          {simulationResult.network_data.sampling_info?.total_nodes} nodes).
+          All metrics computed on the full network.
+        </div>
+      )}
     </div>
   );
 };

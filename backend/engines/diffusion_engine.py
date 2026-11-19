@@ -14,7 +14,9 @@ Phase-1 fixes applied:
 
 from __future__ import annotations
 
+import json
 import math
+import os
 import random
 from typing import Any
 
@@ -24,6 +26,18 @@ import numpy as np
 from engines.demographic_engine import DemographicEngine
 
 _demo_engine = DemographicEngine()
+_TAG_MAP_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "interest_tag_map.json")
+
+
+def _load_tag_map() -> dict[str, str]:
+    try:
+        with open(_TAG_MAP_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+_TAG_MAP = _load_tag_map()
 
 
 class DiffusionEngine:
@@ -333,6 +347,14 @@ class DiffusionEngine:
                 for n in comm:
                     node_community[n] = cid
 
+        # Pre-map content scenario interest tags to standard categories (Phase 4 fix)
+        content_tags = content.get("interest_tags", [])
+        mapped_content_interests: set[str] = set()
+        for t in content_tags:
+            mapped = _TAG_MAP.get(t, t)
+            if mapped:
+                mapped_content_interests.add(mapped)
+
         probs: dict[tuple, float] = {}
 
         is_directed = G.is_directed()
@@ -360,8 +382,14 @@ class DiffusionEngine:
             edge_weight = float(edge_data.get("weight", 0.5))
             tie_term = edge_weight / max(mean_weight, 1e-6)
 
-            # Interest term — placeholder (Phase 4 will fill this)
-            interest_term = 1.0
+            # Interest term (Phase 4 fix)
+            # Receiver's interest overlap with mapped scenario tags
+            receiver_interests = set(v_attrs.get("interests", []))
+            if mapped_content_interests and receiver_interests:
+                overlap = len(receiver_interests & mapped_content_interests) / len(mapped_content_interests)
+                interest_term = 0.6 + 0.8 * overlap
+            else:
+                interest_term = 1.0
 
             # Community term (Phase 4: intra vs inter community spread)
             if node_community:

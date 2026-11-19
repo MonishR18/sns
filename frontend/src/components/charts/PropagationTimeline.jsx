@@ -1,5 +1,6 @@
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+  ComposedChart, Line, Bar,
 } from 'recharts';
 import useSimulationStore from '../../store/simulationStore';
 
@@ -11,7 +12,11 @@ const CustomTooltip = ({ active, payload, label }) => {
         style={{ background: '#1f2937', border: '1px solid #374151', color: '#f9fafb' }}
       >
         <p>Round {label}</p>
-        <p style={{ color: '#6366f1' }}>Newly activated: {payload[0]?.value}</p>
+        {payload.map((p) => (
+          <p key={p.name} style={{ color: p.color || '#9ca3af' }}>
+            {p.name}: {p.value?.toLocaleString()}
+          </p>
+        ))}
       </div>
     );
   }
@@ -21,7 +26,8 @@ const CustomTooltip = ({ active, payload, label }) => {
 export const PropagationTimeline = () => {
   const simulationResult = useSimulationStore((s) => s.simulationResult);
 
-  if (!simulationResult?.propagation_history && !simulationResult?.simulation_stats?.propagation_per_round) {
+  // D3/D4 fix: propagation_history[].count (not array of arrays)
+  if (!simulationResult?.propagation_history) {
     return (
       <div className="flex items-center justify-center h-32">
         <p className="text-sm" style={{ color: '#6b7280' }}>No propagation data yet</p>
@@ -29,21 +35,21 @@ export const PropagationTimeline = () => {
     );
   }
 
-  // Build per-round activation data
-  let data = [];
   const history = simulationResult.propagation_history;
-  if (history && Array.isArray(history)) {
-    // history is array of arrays (nodes activated per round)
-    data = history.map((round, idx) => ({
-      round: idx,
-      activated: Array.isArray(round) ? round.length : (round || 0),
-    }));
-  } else {
-    const perRound = simulationResult.simulation_stats?.propagation_per_round;
-    if (Array.isArray(perRound)) {
-      data = perRound.map((val, idx) => ({ round: idx, activated: val }));
-    }
-  }
+
+  // Build cumulative reach data
+  let cumulative = 0;
+  const totalNodes = simulationResult.network_metrics?.n_nodes || 1;
+
+  const data = history.map((record) => {
+    const count = typeof record === 'object' ? (record.count ?? 0) : (record || 0);
+    cumulative += count;
+    return {
+      round: typeof record === 'object' ? record.round : history.indexOf(record),
+      'New Activations': count,
+      'Cumulative Reach %': +((cumulative / totalNodes) * 100).toFixed(2),
+    };
+  });
 
   if (data.length === 0) {
     return (
@@ -59,7 +65,7 @@ export const PropagationTimeline = () => {
         PROPAGATION TIMELINE
       </p>
       <ResponsiveContainer width="100%" height={160}>
-        <AreaChart data={data} margin={{ left: 0, right: 8, top: 4, bottom: 4 }}>
+        <ComposedChart data={data} margin={{ left: 0, right: 8, top: 4, bottom: 4 }}>
           <defs>
             <linearGradient id="propGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
@@ -75,20 +81,47 @@ export const PropagationTimeline = () => {
             label={{ value: 'Round', fill: '#6b7280', fontSize: 9, position: 'insideBottom', offset: -2 }}
           />
           <YAxis
+            yAxisId="left"
             tick={{ fill: '#9ca3af', fontSize: 9 }}
             tickLine={false}
             axisLine={false}
           />
-          <Tooltip content={<CustomTooltip />} />
-          <Area
-            type="monotone"
-            dataKey="activated"
-            stroke="#6366f1"
-            fill="url(#propGradient)"
-            strokeWidth={2}
+          <YAxis
+            yAxisId="right"
+            orientation="right"
+            domain={[0, 100]}
+            tick={{ fill: '#10b981', fontSize: 9 }}
+            tickLine={false}
+            axisLine={false}
+            tickFormatter={(v) => `${v}%`}
           />
-        </AreaChart>
+          <Tooltip content={<CustomTooltip />} />
+          <Bar
+            yAxisId="left"
+            dataKey="New Activations"
+            fill="#6366f1"
+            fillOpacity={0.7}
+          />
+          <Line
+            yAxisId="right"
+            type="monotone"
+            dataKey="Cumulative Reach %"
+            stroke="#10b981"
+            strokeWidth={2}
+            dot={false}
+          />
+        </ComposedChart>
       </ResponsiveContainer>
+      <div className="flex gap-3 mt-1 text-[10px]">
+        <span className="flex items-center gap-1" style={{ color: '#6366f1' }}>
+          <span className="w-2 h-2 rounded-sm inline-block" style={{ background: '#6366f1' }} />
+          New activations
+        </span>
+        <span className="flex items-center gap-1" style={{ color: '#10b981' }}>
+          <span className="w-2 h-0.5 inline-block" style={{ background: '#10b981' }} />
+          Cumulative reach %
+        </span>
+      </div>
     </div>
   );
 };

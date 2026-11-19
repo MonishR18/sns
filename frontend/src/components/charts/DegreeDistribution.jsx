@@ -21,15 +21,16 @@ const CustomTooltip = ({ active, payload, label }) => {
 export const DegreeDistribution = () => {
   const simulationResult = useSimulationStore((s) => s.simulationResult);
 
-  if (!simulationResult?.degree_distribution) {
+  // D3 fix: use network_metrics.degree_distribution (canonical), not top-level degree_distribution
+  const rawData = simulationResult?.network_metrics?.degree_distribution;
+
+  if (!rawData) {
     return (
       <div className="flex items-center justify-center h-32">
         <p className="text-sm" style={{ color: '#6b7280' }}>No degree data yet</p>
       </div>
     );
   }
-
-  const rawData = simulationResult.degree_distribution;
 
   // Convert to array of {degree, count}
   const data = Array.isArray(rawData)

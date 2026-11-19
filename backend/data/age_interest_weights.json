@@ -1,0 +1,17 @@
+{
+  "note": "Age-cohort interest propensity matrix. These values represent simulation assumptions regarding digital content preferences in the Indian demographic context.",
+  "status": "assumption",
+  "categories": [
+    "cricket", "bollywood", "tech_gadgets", "gaming", "fitness",
+    "cooking_food", "travel", "music", "anime", "politics_news",
+    "finance_investing", "fashion_beauty", "education_career", "sustainability", "memes_humor"
+  ],
+  "weights": {
+    "18-24": [0.80, 0.70, 0.90, 0.95, 0.60, 0.50, 0.70, 0.90, 0.85, 0.40, 0.30, 0.70, 0.75, 0.50, 0.95],
+    "25-34": [0.85, 0.75, 0.85, 0.65, 0.80, 0.75, 0.80, 0.75, 0.55, 0.65, 0.65, 0.65, 0.85, 0.60, 0.70],
+    "35-44": [0.90, 0.80, 0.70, 0.40, 0.75, 0.85, 0.75, 0.65, 0.25, 0.80, 0.75, 0.55, 0.70, 0.60, 0.50],
+    "45-54": [0.90, 0.80, 0.55, 0.25, 0.65, 0.85, 0.65, 0.65, 0.15, 0.85, 0.80, 0.45, 0.55, 0.55, 0.35],
+    "55-64": [0.85, 0.75, 0.40, 0.15, 0.55, 0.85, 0.60, 0.65, 0.10, 0.90, 0.75, 0.35, 0.45, 0.50, 0.25],
+    "65+":   [0.80, 0.70, 0.30, 0.08, 0.45, 0.80, 0.55, 0.60, 0.05, 0.85, 0.65, 0.25, 0.35, 0.40, 0.15]
+  }
+}

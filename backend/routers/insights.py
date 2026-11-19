@@ -1,12 +1,15 @@
 """
 routers/insights.py — AI insights router for ViralScope API.
 
-POST /insights calls GeminiService with the full simulation output
-and returns structured narrative analysis.
+POST /insights accepts:
+  - compact summary_for_insights payload
+  - full simulation response dict
+  - or {"run_id": "..."} referencing a server-cached run.
 """
 
 from __future__ import annotations
 
+import os
 from typing import Any, Optional
 
 from fastapi import APIRouter
@@ -18,6 +21,21 @@ router = APIRouter(tags=["Insights"])
 
 _gemini = GeminiService()
 
+# LRU cache for recent simulation runs: run_id -> compact_summary (20 entries)
+_RUN_CACHE: dict[str, dict] = {}
+_MAX_RUN_CACHE = 20
+
+
+def cache_run_for_insights(run_id: str, summary: dict) -> None:
+    if len(_RUN_CACHE) >= _MAX_RUN_CACHE:
+        oldest = next(iter(_RUN_CACHE))
+        del _RUN_CACHE[oldest]
+    _RUN_CACHE[run_id] = summary
+
+
+def get_cached_run(run_id: str) -> Optional[dict]:
+    return _RUN_CACHE.get(run_id)
+
 
 # ------------------------------------------------------------------
 # Request model
@@ -26,12 +44,14 @@ _gemini = GeminiService()
 class InsightsRequest(BaseModel):
     model_config = {"extra": "ignore"}
 
-    content: dict = Field(default_factory=dict, description="Content scenario dict")
-    network_metrics: dict = Field(default_factory=dict, description="NetworkAnalyzer metrics dict")
-    virality_result: dict = Field(default_factory=dict, description="ViralityScorer output dict")
-    demographic_stats: Optional[dict] = Field(None, description="Per-age-group reach statistics")
-    demographic_comparison: Optional[dict] = Field(None, description="Per-age-group reach statistics")
-    simulation_summary: dict = Field(default_factory=dict, description="Multi-run simulation summary")
+    run_id: Optional[str] = Field(None, description="Optional cached simulation run ID")
+    content: Optional[dict] = Field(default_factory=dict)
+    network_metrics: Optional[dict] = Field(default_factory=dict)
+    virality_result: Optional[dict] = Field(default_factory=dict)
+    demographic_stats: Optional[dict] = None
+    demographic_comparison: Optional[dict] = None
+    simulation_summary: Optional[dict] = Field(default_factory=dict)
+    summary_for_insights: Optional[dict] = None
 
 
 # ------------------------------------------------------------------
@@ -41,26 +61,26 @@ class InsightsRequest(BaseModel):
 @router.post("/insights")
 def generate_insights(request: InsightsRequest) -> dict:
     """
-    Generate AI-powered narrative insights for a completed simulation.
-
-    Calls Google Gemini (gemini-1.5-flash) if an API key is configured;
-    otherwise returns rich rule-based fallback insights.
-
-    Returns sections: summary, propagation_analysis, age_group_insights,
-    community_insights, sna_concepts, source.
+    Generate narrative insights for a simulation run.
+    Uses Gemini if configured, else rich rule-based fallback.
     """
-    stats = request.demographic_stats or request.demographic_comparison or {}
-    payload = {
-        "content": request.content,
-        "network_metrics": request.network_metrics,
-        "virality_result": request.virality_result,
-        "demographic_stats": stats,
-        "simulation_summary": request.simulation_summary,
-    }
+    # 1. Resolve payload
+    if request.run_id and request.run_id in _RUN_CACHE:
+        payload = _RUN_CACHE[request.run_id]
+    elif request.summary_for_insights:
+        payload = request.summary_for_insights
+    else:
+        stats = request.demographic_stats or request.demographic_comparison or {}
+        payload = {
+            "content": request.content or {},
+            "network_metrics": request.network_metrics or {},
+            "virality_result": request.virality_result or {},
+            "demographic_stats": stats,
+            "simulation_summary": request.simulation_summary or {},
+        }
 
     insights = _gemini.generate_simulation_insights(payload)
 
-    # Return with both top-level keys and nested keys for maximum frontend compatibility
     return {
         **insights,
         "summary": insights.get("summary", ""),
@@ -72,7 +92,7 @@ def generate_insights(request: InsightsRequest) -> dict:
         "community_insights": insights.get("community_insights", ""),
         "sna_concepts": insights.get("sna_concepts", ""),
         "source": insights.get("source", "fallback"),
-        "insights": insights,
+        "model": insights.get("model", "rule_based_engine"),
         "gemini_available": _gemini.available,
     }
 
@@ -83,9 +103,10 @@ def insights_status() -> dict:
     return {
         "gemini_available": _gemini.available,
         "source": "gemini" if _gemini.available else "fallback",
+        "model": _gemini.model_name,
         "message": (
-            "Google Gemini is configured and available."
+            f"Google Gemini ({_gemini.model_name}) is configured and active."
             if _gemini.available
-            else "Gemini API key not set — using rule-based fallback insights."
+            else "Gemini API key not set — using deterministic rule-based analysis."
         ),
     }

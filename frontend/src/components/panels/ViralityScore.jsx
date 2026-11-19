@@ -1,6 +1,6 @@
 import useSimulationStore from '../../store/simulationStore';
 import Badge from '../ui/Badge';
-import { TrendingUp, Users, Layers, Hash } from 'lucide-react';
+import { TrendingUp, Users, Layers, Hash, AlertCircle } from 'lucide-react';
 
 const ScoreGauge = ({ score, classification }) => {
   const radius = 54;
@@ -98,25 +98,32 @@ export const ViralityScore = () => {
     );
   }
 
-  const vs = simulationResult.virality_result || simulationResult.virality_score || {};
-  const score = vs.score ?? vs.virality_score ?? 0;
+  const vs = simulationResult.virality_result || {};
+  const score = vs.score ?? 0;
+  const scoreStd = vs.score_std;
+  const scoreMin = vs.score_min;
+  const scoreMax = vs.score_max;
   const classification = vs.classification || 'Low';
+  const scoringNote = vs.scoring_config_note || simulationResult.scoring_config?.note || '';
 
-  const components = vs.components || vs.breakdown || {};
-  const reachVal = (components.reach ?? components.reach_component ?? 0) * (components.reach <= 1 ? 100 : 1);
-  const velocityVal = (components.velocity ?? components.velocity_component ?? 0) * (components.velocity <= 1 ? 100 : 1);
-  const commVal = (components.community_coverage ?? components.community_component ?? 0) * (components.community_coverage <= 1 ? 100 : 1);
-  const depthVal = (components.cascade_depth ?? components.depth_component ?? 0) * (components.cascade_depth <= 1 ? 100 : 1);
+  const components = vs.components || {};
+  const reachVal = (components.reach ?? 0) * 100;
+  const velocityVal = (components.velocity ?? 0) * 100;
+  const commVal = (components.community_coverage ?? 0) * 100;
+  const depthVal = (components.cascade_depth ?? 0) * 100;
 
   const simSummary = simulationResult.simulation_summary || {};
   const bestRun = simulationResult.best_run || {};
-  const nNodes = simulationResult.network_metrics?.n_nodes || simulationResult.params?.n_nodes || 500;
-  const totalAct = bestRun.total_activated ?? simSummary.mean_activated ?? 0;
-  const expectedReachPct = nNodes > 0 ? (totalAct / nNodes) * 100 : 0;
-  const propRounds = bestRun.n_rounds ?? simSummary.n_rounds ?? 0;
+  const nNodes = simulationResult.network_metrics?.n_nodes || 500;
+  const meanActivated = simSummary.mean_activated ?? bestRun.total_activated ?? 0;
+  const stdActivated = simSummary.std_activated ?? 0;
+  const expectedReachPct = nNodes > 0 ? (meanActivated / nNodes) * 100 : 0;
+  const propRounds = bestRun.n_rounds ?? 0;
   const commsCount = simulationResult.network_metrics?.n_communities || 0;
-  const commsHit = commsCount > 0 ? `${Math.round((commVal / 100) * commsCount)} / ${commsCount}` : (vs.communities_penetrated ?? '—');
-  const seedsUsed = bestRun.seed_nodes?.length || simulationResult.params?.n_seeds || 5;
+  const commsHit = commsCount > 0
+    ? `${Math.round((commVal / 100) * commsCount)} / ${commsCount}`
+    : '—';
+  const seedsUsed = bestRun.seed_nodes?.length || simSummary.n_seeds || 5;
 
   return (
     <div className="space-y-4">
@@ -127,6 +134,24 @@ export const ViralityScore = () => {
           classification={classification}
         />
       </div>
+
+      {/* Mean ± Std across runs (D8 fix) */}
+      {scoreStd !== undefined && (
+        <div
+          className="rounded-lg px-3 py-2 text-center text-xs"
+          style={{ background: '#1f2937', border: '1px solid #374151' }}
+        >
+          <span style={{ color: '#9ca3af' }}>Across {simSummary.n_runs ?? 5} runs: </span>
+          <span className="font-mono font-semibold" style={{ color: '#f9fafb' }}>
+            {score.toFixed(1)} ± {scoreStd.toFixed(1)}
+          </span>
+          {scoreMin !== undefined && scoreMax !== undefined && (
+            <span style={{ color: '#6b7280' }}>
+              {' '}[{scoreMin.toFixed(1)}, {scoreMax.toFixed(1)}]
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Component breakdown */}
       <div
@@ -140,6 +165,11 @@ export const ViralityScore = () => {
         <ComponentBar label="Velocity (20%)" value={velocityVal} color="#8b5cf6" />
         <ComponentBar label="Community Coverage (20%)" value={commVal} color="#06b6d4" />
         <ComponentBar label="Cascade Depth (15%)" value={depthVal} color="#10b981" />
+        {scoringNote && (
+          <p className="text-[10px] italic mt-2" style={{ color: '#6b7280' }}>
+            ⚠ {scoringNote}
+          </p>
+        )}
       </div>
 
       {/* Key stats */}
@@ -147,8 +177,8 @@ export const ViralityScore = () => {
         {[
           {
             icon: <TrendingUp size={14} style={{ color: '#6366f1' }} />,
-            label: 'Expected Reach',
-            value: `${expectedReachPct.toFixed(1)}%`,
+            label: 'Mean Reach',
+            value: `${expectedReachPct.toFixed(1)}% ± ${((stdActivated / nNodes) * 100).toFixed(1)}%`,
           },
           {
             icon: <Hash size={14} style={{ color: '#8b5cf6' }} />,
@@ -175,11 +205,24 @@ export const ViralityScore = () => {
               {icon}
               <span className="text-xs" style={{ color: '#9ca3af' }}>{label}</span>
             </div>
-            <span className="text-base font-semibold font-mono" style={{ color: '#f9fafb' }}>
+            <span className="text-sm font-semibold font-mono" style={{ color: '#f9fafb' }}>
               {value}
             </span>
           </div>
         ))}
+      </div>
+
+      {/* Disclaimer */}
+      <div
+        className="rounded-lg px-3 py-2 flex items-start gap-2 text-xs"
+        style={{ background: '#78350f20', border: '1px solid #78350f40', color: '#fbbf24' }}
+      >
+        <AlertCircle size={12} className="shrink-0 mt-0.5" />
+        <span>
+          Synthetic users are not real individuals. Demographic preferences are simulation assumptions.
+          Profiles are illustrative models, not replicas of platform algorithms.
+          Results are not real-world virality guarantees.
+        </span>
       </div>
     </div>
   );

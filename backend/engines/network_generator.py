@@ -2,21 +2,26 @@
 network_generator.py — NetworkGenerator for ViralScope
 
 Generates synthetic social network graphs (Barabási–Albert, Watts–Strogatz,
-Erdős–Rényi, Stochastic Block Model) and assigns realistic demographic
-node attributes.
+Erdős–Rényi, Stochastic Block Model) as directed graphs (nx.DiGraph) where
+u -> v means v can receive content shared by u.
+
+Phase 3 & Phase 4 fixes:
+  D6  — Directed propagation graph (nx.DiGraph) with profile reciprocity.
+  D10 — Uses community_strength, rewiring_prob, node interests, interest_tags,
+        and graph_model_override for Erdős–Rényi & others.
 """
 
 from __future__ import annotations
 
 import math
 import random
-from typing import Any
+from typing import Any, Optional
 
 import networkx as nx
 import numpy as np
 
 # ---------------------------------------------------------------------------
-# Interest categories available across the platform
+# Interest categories available across the platform (15 standard categories)
 # ---------------------------------------------------------------------------
 INTEREST_CATEGORIES: list[str] = [
     "cricket",
@@ -36,7 +41,7 @@ INTEREST_CATEGORIES: list[str] = [
     "memes_humor",
 ]
 
-# Age-group weighted interest affinities (which interests each group skews toward)
+# Age-group weighted interest affinities
 AGE_INTEREST_WEIGHTS: dict[str, list[float]] = {
     "18-24": [0.8, 0.7, 0.9, 0.95, 0.6, 0.5, 0.7, 0.9, 0.85, 0.4, 0.3, 0.7, 0.75, 0.5, 0.95],
     "25-34": [0.85, 0.75, 0.85, 0.65, 0.8, 0.75, 0.8, 0.75, 0.55, 0.65, 0.65, 0.65, 0.85, 0.6, 0.70],
@@ -63,7 +68,7 @@ def _convert(obj: Any) -> Any:
 
 
 class NetworkGenerator:
-    """Generates synthetic social network graphs for ViralScope simulations."""
+    """Generates synthetic directed social network graphs for ViralScope simulations."""
 
     # ------------------------------------------------------------------
     # Public API
@@ -75,62 +80,75 @@ class NetworkGenerator:
         n_nodes: int,
         seed: int,
         demographic_data: dict,
-    ) -> nx.Graph:
+        graph_model_override: Optional[str] = None,
+    ) -> nx.DiGraph:
         """
-        Generate a graph according to the simulation profile.
+        Generate a directed graph according to the simulation profile.
+
+        Edge direction: u -> v means v can receive content shared by u.
 
         Parameters
         ----------
         profile : dict
-            Simulation profile from ``simulation_profiles.json``.
+            Simulation profile from simulation_profiles.json.
         n_nodes : int
             Number of nodes in the graph.
         seed : int
             Random seed for reproducibility.
         demographic_data : dict
-            Output of ``DemographicEngine.generate_distribution``.
+            Output of DemographicEngine.generate_distribution.
+        graph_model_override : str | None
+            Optional override: 'barabasi_albert' | 'watts_strogatz' | 'erdos_renyi' | 'community'.
 
         Returns
         -------
-        nx.Graph
-            Undirected graph with node attributes assigned.
+        nx.DiGraph
+            Directed graph with node attributes and edge weights assigned.
         """
-        graph_type: str = profile.get("graph_type", "barabasi_albert")
+        graph_type: str = graph_model_override or profile.get("graph_type", "barabasi_albert")
         params: dict = profile.get("params", {})
 
+        # Phase 4 fix: rewiring_prob fed directly from profile if present
+        if profile.get("rewiring_prob") is not None and "p" not in params:
+            params = dict(params)
+            params["p"] = float(profile["rewiring_prob"])
+
+        # 1. Generate undirected skeleton
         if graph_type == "barabasi_albert":
-            G = self._generate_barabasi_albert(n_nodes, params, seed)
+            skeleton = self._generate_barabasi_albert(n_nodes, params, seed)
         elif graph_type == "watts_strogatz":
-            G = self._generate_watts_strogatz(n_nodes, params, seed)
+            skeleton = self._generate_watts_strogatz(n_nodes, params, seed, profile)
         elif graph_type == "erdos_renyi":
-            G = self._generate_erdos_renyi(n_nodes, params, seed)
+            skeleton = self._generate_erdos_renyi(n_nodes, params, seed)
         elif graph_type == "community":
-            G = self._generate_community(n_nodes, params, seed)
+            skeleton = self._generate_community(n_nodes, params, seed)
         else:
-            # Fallback: Barabási–Albert
-            G = self._generate_barabasi_albert(n_nodes, {"m": 3}, seed)
+            skeleton = self._generate_barabasi_albert(n_nodes, {"m": 3}, seed)
 
-        # Ensure the graph is undirected and connected (largest CC)
-        if not isinstance(G, nx.Graph) or G.is_directed():
-            G = G.to_undirected()
-        if not nx.is_connected(G):
-            lcc = max(nx.connected_components(G), key=len)
-            G = G.subgraph(lcc).copy()
-            # Re-label nodes to 0..N-1
-            mapping = {old: new for new, old in enumerate(sorted(G.nodes()))}
-            G = nx.relabel_nodes(G, mapping)
+        # 2. Extract largest connected component to ensure connectivity
+        if not nx.is_connected(skeleton):
+            lcc = max(nx.connected_components(skeleton), key=len)
+            skeleton = skeleton.subgraph(lcc).copy()
+            mapping = {old: new for new, old in enumerate(sorted(skeleton.nodes()))}
+            skeleton = nx.relabel_nodes(skeleton, mapping)
 
+        # 3. Orient edges into a directed DiGraph (Phase 3 D6 fix)
+        # u -> v means: u shares content and v receives it
+        reciprocity = float(profile.get("reciprocity", 0.5))
+        G = self._orient_graph(skeleton, reciprocity=reciprocity, seed=seed)
+
+        # 4. Assign node attributes (demographics, interests, activity, influence)
         self._assign_node_attributes(G, demographic_data, seed)
+
         return G
 
-    def get_graph_data(self, G: nx.Graph) -> dict:
+    def get_graph_data(self, G: nx.Graph | nx.DiGraph) -> dict:
         """
         Serialise graph to a JSON-compatible dict.
 
         Returns
         -------
-        dict with keys ``"nodes"`` (list of {id, ...attrs}) and
-        ``"edges"`` (list of {source, target, weight}).
+        dict with keys "nodes" and "edges" (type: "connected_to").
         """
         nodes = []
         for node_id, attrs in G.nodes(data=True):
@@ -143,13 +161,65 @@ class NetworkGenerator:
             edges.append({
                 "source": int(u),
                 "target": int(v),
-                "weight": float(data.get("weight", 1.0)),
+                "weight": round(float(data.get("weight", 0.5)), 4),
+                "type": "connected_to",
             })
 
         return {"nodes": nodes, "edges": edges}
 
     # ------------------------------------------------------------------
-    # Private graph builders
+    # Edge orientation (D6 fix — Phase 3)
+    # ------------------------------------------------------------------
+
+    def _orient_graph(
+        self,
+        skeleton: nx.Graph,
+        reciprocity: float,
+        seed: int,
+    ) -> nx.DiGraph:
+        """
+        Convert undirected skeleton into directed nx.DiGraph.
+
+        For each undirected edge {u, v}:
+        - With probability ``reciprocity``, add both u->v and v->u.
+        - Otherwise, orient from the higher-degree node to lower-degree
+          with probability 0.7, else reverse with probability 0.3.
+        Edge weights represent tie strength (0.1–1.0).
+        """
+        py_rng = random.Random(seed)
+        G = nx.DiGraph()
+        G.add_nodes_from(skeleton.nodes(data=True))
+
+        deg = dict(skeleton.degree())
+
+        # Mathematical calibration: nx.reciprocity(G) = 2r / (1 + r).
+        # To achieve target reciprocity R, bidirectional probability r = R / (2 - R).
+        target_r = max(0.0, min(0.99, reciprocity))
+        p_bidirectional = target_r / (2.0 - target_r)
+
+        for u, v, data in skeleton.edges(data=True):
+            w = float(data.get("weight", py_rng.uniform(0.1, 1.0)))
+
+            if py_rng.random() < p_bidirectional:
+                # Reciprocal tie: both directions
+                G.add_edge(u, v, weight=w)
+                G.add_edge(v, u, weight=w)
+            else:
+                # Asymmetric tie
+                deg_u = deg.get(u, 0)
+                deg_v = deg.get(v, 0)
+                # High-degree to low-degree with 0.7 prob (broadcasters share to followers)
+                prefer_u_to_v = deg_u >= deg_v
+                if py_rng.random() < 0.7:
+                    source, target = (u, v) if prefer_u_to_v else (v, u)
+                else:
+                    source, target = (v, u) if prefer_u_to_v else (u, v)
+                G.add_edge(source, target, weight=w)
+
+        return G
+
+    # ------------------------------------------------------------------
+    # Private graph skeleton builders
     # ------------------------------------------------------------------
 
     def _generate_barabasi_albert(
@@ -158,17 +228,19 @@ class NetworkGenerator:
         m = int(params.get("m", 3))
         m = max(1, min(m, n_nodes - 1))
         G = nx.barabasi_albert_graph(n=n_nodes, m=m, seed=seed)
-        # Add random edge weights
         py_rng = random.Random(seed)
         for u, v in G.edges():
             G[u][v]["weight"] = float(py_rng.uniform(0.1, 1.0))
         return G
 
     def _generate_watts_strogatz(
-        self, n_nodes: int, params: dict, seed: int
+        self, n_nodes: int, params: dict, seed: int, profile: dict | None = None
     ) -> nx.Graph:
         k = int(params.get("k", 6))
+        # Phase 4 fix: use rewiring_prob if specified in profile
         p = float(params.get("p", 0.1))
+        if profile and profile.get("rewiring_prob") is not None:
+            p = float(profile["rewiring_prob"])
         k = max(2, min(k, n_nodes - 1))
         if k % 2 != 0:
             k += 1
@@ -181,7 +253,10 @@ class NetworkGenerator:
     def _generate_erdos_renyi(
         self, n_nodes: int, params: dict, seed: int
     ) -> nx.Graph:
-        p = float(params.get("p", 0.02))
+        p = float(params.get("p", 0.03))
+        # Ensure p is above connectivity threshold ln(n)/n
+        min_p = 1.5 * math.log(max(n_nodes, 2)) / max(n_nodes, 2)
+        p = max(p, min_p)
         G = nx.erdos_renyi_graph(n=n_nodes, p=p, seed=seed)
         py_rng = random.Random(seed)
         for u, v in G.edges():
@@ -191,33 +266,26 @@ class NetworkGenerator:
     def _generate_community(
         self, n_nodes: int, params: dict, seed: int
     ) -> nx.Graph:
-        """Build a Stochastic Block Model with community structure."""
         n_communities = int(params.get("communities", 8))
         intra_prob = float(params.get("intra_prob", 0.15))
         inter_prob = float(params.get("inter_prob", 0.01))
 
-        # Distribute nodes across communities (roughly equal)
         sizes = []
         base_size = n_nodes // n_communities
         remainder = n_nodes % n_communities
         for i in range(n_communities):
             sizes.append(base_size + (1 if i < remainder else 0))
 
-        # Build probability matrix
         p_matrix = []
         for i in range(n_communities):
             row = []
             for j in range(n_communities):
-                if i == j:
-                    row.append(intra_prob)
-                else:
-                    row.append(inter_prob)
+                row.append(intra_prob if i == j else inter_prob)
             p_matrix.append(row)
 
         G = nx.stochastic_block_model(sizes, p_matrix, seed=seed)
         G = G.to_undirected()
 
-        # Assign community membership as a node attribute
         node = 0
         for comm_id, size in enumerate(sizes):
             for _ in range(size):
@@ -236,18 +304,18 @@ class NetworkGenerator:
 
     def _assign_node_attributes(
         self,
-        G: nx.Graph,
+        G: nx.DiGraph,
         demographic_data: dict,
         seed: int,
     ) -> None:
         """
         Assign realistic demographic and behavioural attributes to each node.
 
-        Attributes assigned per node:
-        - ``age_group``       — sampled from demographic distribution
-        - ``interests``       — 2–5 interest categories weighted by age group
-        - ``activity_level``  — float 0.1–1.0 (beta-distributed, moderate skew)
-        - ``influence_score`` — derived from degree centrality (0.0–1.0)
+        Attributes assigned:
+        - age_group       — from demographic distribution
+        - interests       — 2–5 categories weighted by age
+        - activity_level  — 0.1–1.0 (beta distributed, skewed ~0.3)
+        - influence_score — derived from degree centrality (0.0–1.0)
         """
         py_rng = random.Random(seed)
 
@@ -257,22 +325,21 @@ class NetworkGenerator:
         total = sum(counts)
         weights = [c / total for c in counts]
 
-        # Pre-compute degree centrality (influence proxy)
-        degree_centrality = nx.degree_centrality(G)
+        # Degree centrality on undirected projection for influence score
+        Gu = G.to_undirected()
+        degree_centrality = nx.degree_centrality(Gu)
         max_dc = max(degree_centrality.values()) if degree_centrality else 1.0
         if max_dc == 0:
             max_dc = 1.0
 
-        for node_id in G.nodes():
-            # Sample age group
+        for node_id in sorted(G.nodes()):
             age_group = py_rng.choices(age_groups, weights=weights, k=1)[0]
 
-            # Sample interests weighted by age group
             interest_weights_for_age = AGE_INTEREST_WEIGHTS.get(
                 age_group, [1.0] * len(INTEREST_CATEGORIES)
             )
             n_interests = py_rng.randint(2, 5)
-            # Weighted sampling without replacement
+
             chosen = set()
             probs = list(interest_weights_for_age)
             prob_sum = sum(probs)
@@ -280,13 +347,11 @@ class NetworkGenerator:
             while len(chosen) < n_interests:
                 idx = py_rng.choices(range(len(INTEREST_CATEGORIES)), weights=normalised, k=1)[0]
                 chosen.add(INTEREST_CATEGORIES[idx])
-            interests = list(chosen)
+            interests = sorted(chosen)
 
-            # Activity level: beta distribution (alpha=2, beta=4) → skewed ~0.3
             raw_activity = float(py_rng.betavariate(2, 4))
-            activity_level = round(0.1 + raw_activity * 0.9, 4)  # scale to [0.1, 1.0]
+            activity_level = round(0.1 + raw_activity * 0.9, 4)
 
-            # Influence score from degree centrality
             dc = degree_centrality.get(node_id, 0.0)
             influence_score = round(dc / max_dc, 4)
 

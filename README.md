@@ -127,12 +127,12 @@ Expected output: **25 passed, 0 failed**
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/api/health` | Health check |
-| `GET` | `/api/network/profiles` | Available platform profiles |
-| `GET` | `/api/simulations/content` | Content catalog |
+| `GET` | `/api/profiles` | Available platform profiles |
+| `GET` | `/api/catalog` | Content catalog |
 | `POST` | `/api/network/generate` | Generate + cache a directed network |
 | `POST` | `/api/simulations/run` | Run IC/LT simulation on a network |
-| `GET` | `/api/simulations/runs/{run_id}/export` | Export run as JSON or CSV |
-| `GET` | `/api/insights` | Textual insights (Gemini or rule-based) |
+| `GET` | `/api/runs/{run_id}/export` | Export run as JSON or CSV |
+| `POST` | `/api/insights` | Textual insights (Gemini or rule-based) |
 | `GET` | `/api/syllabus` | 17 SNA concepts with live metric values |
 
 Full API documentation: [`docs/API.md`](docs/API.md)

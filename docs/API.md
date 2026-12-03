@@ -20,7 +20,7 @@ Returns server status and version.
 
 ## Network
 
-### `GET /api/network/profiles`
+### `GET /api/profiles`
 
 Returns all available platform profiles for network generation.
 
@@ -73,9 +73,9 @@ Generates and caches a directed social network. Returns a `network_id` for use i
 
 ## Simulations
 
-### `GET /api/simulations/content`
+### `GET /api/catalog`
 
-Returns all content types from the catalog.
+Returns all content categories and scenarios from the catalog.
 
 **Response**
 ```json
@@ -106,7 +106,7 @@ Runs IC or LT diffusion simulation. If `network_id` is provided, reuses a cached
   "demographic_mode": "india_weighted",
   "n_seeds": 5,
   "n_runs": 5,
-  "model": "IC",
+  "diffusion_model": "IC",
   "seed": 42,
   "network_id": "abc123...",
   "include_extensions": true,
@@ -123,7 +123,7 @@ Runs IC or LT diffusion simulation. If `network_id` is provided, reuses a cached
 | `demographic_mode` | string | `"india_weighted"` | `"india_weighted"` or `"balanced"` |
 | `n_seeds` | int | 5 | Number of seed nodes |
 | `n_runs` | int | 5 | Simulation runs (best run selected) |
-| `model` | string | `"IC"` | `"IC"` (Independent Cascade) or `"LT"` (Linear Threshold) |
+| `diffusion_model` | string | `"IC"` | `"IC"` (Independent Cascade) or `"LT"` (Linear Threshold) |
 | `seed` | int | 42 | Random seed for reproducibility |
 | `network_id` | string | null | Reuse cached network (from `/network/generate`) |
 | `include_extensions` | bool | false | Include Louvain, HITS, robustness, etc. |
@@ -186,7 +186,7 @@ Runs IC or LT diffusion simulation. If `network_id` is provided, reuses a cached
 
 ---
 
-### `GET /api/simulations/runs/{run_id}/export`
+### `GET /api/runs/{run_id}/export`
 
 Export a simulation run as JSON or CSV.
 
@@ -199,7 +199,7 @@ Export a simulation run as JSON or CSV.
 
 ## Insights
 
-### `GET /api/insights`
+### `POST /api/insights`
 
 Returns textual analysis. Uses Gemini if `GEMINI_API_KEY` is set; falls back to deterministic rule-based text otherwise.
 

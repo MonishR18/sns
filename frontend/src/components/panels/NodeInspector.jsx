@@ -32,12 +32,45 @@ export const NodeInspector = () => {
     );
   }
 
+  if (selectedNode.type && selectedNode.type !== 'user') {
+    return (
+      <div className="p-3 space-y-3">
+        <div
+          className="rounded-lg p-3"
+          style={{ background: '#1f2937', border: '1px solid #374151' }}
+        >
+          <div className="flex items-center justify-between mb-2">
+            <span className="font-mono text-sm font-medium" style={{ color: '#f9fafb' }}>
+              {selectedNode.label || selectedNode.id}
+            </span>
+            <Badge variant="primary">{selectedNode.type}</Badge>
+          </div>
+          {selectedNode.category && (
+            <p className="text-xs text-gray-400">Category: {selectedNode.category}</p>
+          )}
+          {selectedNode.type === 'community' && (
+            <p className="text-xs text-gray-400 mt-1">
+              Size: {selectedNode.size ?? '—'} • Reach: {((selectedNode.reach_rate || 0) * 100).toFixed(1)}%
+            </p>
+          )}
+          {selectedNode.type === 'content' && (
+            <p className="text-xs text-gray-400 mt-1">
+              Appeal factor: {((selectedNode.appeal_factor || 0) * 100).toFixed(0)}%
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   const ageColor = AGE_GROUP_COLORS[selectedNode.age_group] || '#6366f1';
   const isActivated = selectedNode.activated || selectedNode.activation_round >= 0;
 
-  const similarNodes = simulationResult?.node2vec_data?.similar_nodes?.[selectedNode.id] || [];
+  const similarNodes = simulationResult?.node2vec_data?.similar_nodes?.[String(selectedNode.id)] || [];
   const allNodes = simulationResult?.network_data?.nodes || [];
-  const childrenCount = allNodes.filter((n) => n.activated_by === selectedNode.id).length;
+  const childrenCount = allNodes.filter(
+    (n) => n.activated_by !== null && n.activated_by !== undefined && String(n.activated_by) === String(selectedNode.id)
+  ).length;
 
   return (
     <div className="p-3 space-y-3">

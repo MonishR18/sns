@@ -267,7 +267,7 @@ export const SYLLABUS_UNITS = [
         live_value_key: 'node2vec_data.embedding_source',
         formatValue: (v, run) =>
           run?.node2vec_data?.embedding_source
-            ? `Source: ${run.node2vec_data.embedding_source} (dims: 64, walks: ${run.node2vec_data.params?.num_walks || 10})`
+            ? `Source: ${run.node2vec_data.embedding_source} (dims: ${run.node2vec_data.embedding_params?.dimensions || 64}, walks: ${run.node2vec_data.embedding_params?.num_walks || 10})`
             : null,
       },
       {
@@ -296,8 +296,8 @@ export const SYLLABUS_UNITS = [
         status: 'Implemented',
         live_value_key: 'node2vec_data.role_analysis',
         formatValue: (v, run) =>
-          run?.node2vec_data?.role_analysis?.nmi_vs_communities != null
-            ? `Cluster-community NMI = ${run.node2vec_data.role_analysis.nmi_vs_communities.toFixed(3)}`
+          run?.node2vec_data?.role_analysis?.nmi != null
+            ? `Cluster-community NMI = ${run.node2vec_data.role_analysis.nmi.toFixed(3)}`
             : null,
       },
     ],

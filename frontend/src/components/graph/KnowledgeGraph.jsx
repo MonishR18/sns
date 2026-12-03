@@ -65,7 +65,7 @@ export const KnowledgeGraph = () => {
             id: String(n.id),
             label: n.type === 'user' ? '' : (n.label || String(n.id)),
             type: n.type || 'user',
-            age_group: n.age_group || '25-34',
+            age_group: (!n.type || n.type === 'user') ? (n.age_group || '25-34') : '',
             pagerank: n.pagerank || 0.001,
             community: n.community ?? 0,
             is_seed: n.is_seed || false,
@@ -522,7 +522,7 @@ export const KnowledgeGraph = () => {
     Object.entries(edgeLayers).forEach(([type, enabled]) => {
       cy.edges(`[type = "${type}"]`).style('display', enabled ? 'element' : 'none');
     });
-  }, [nodeLayers, edgeLayers]);
+  }, [nodeLayers, edgeLayers, simulationResult]);
 
   // Age group filter
   useEffect(() => {
@@ -534,7 +534,7 @@ export const KnowledgeGraph = () => {
         n.style('opacity', n.data('age_group') === filterAgeGroup ? 0.95 : 0.08);
       });
     }
-  }, [filterAgeGroup]);
+  }, [filterAgeGroup, simulationResult]);
 
   // Animation step
   const stepToRound = useCallback(
@@ -585,7 +585,7 @@ export const KnowledgeGraph = () => {
 
       {/* Top Bar: Mode toggles + Layer toggles button */}
       <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
-        <GraphModeToggle currentMode={graphMode} onModeChange={setGraphMode} />
+        <GraphModeToggle mode={graphMode} onChange={setGraphMode} />
         <button
           onClick={() => setShowLayerPanel((v) => !v)}
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all"

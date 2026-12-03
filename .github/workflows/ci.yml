@@ -34,7 +34,7 @@ jobs:
         run: pip install -r backend/requirements.txt
 
       - name: Run backend tests
-        run: PYTHONPATH=backend pytest backend/tests -v --tb=short
+        run: PYTHONPATH=backend python -m pytest backend/tests -v --tb=short
 
   frontend:
     name: Frontend Lint + Build (Node 20)
